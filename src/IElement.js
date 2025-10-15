@@ -53,7 +53,7 @@ class IElement {
         this.m_font_color = 'black';
         this.m_font_size = 16;
         this.m_font_family = 'Arial';
-        this.m_line_height = 20;
+        this.m_line_height = 1.5; // 行高 em
         this.m_position_ancestor = null;
         this.m_position_descendants = [];
         this.m_window = null;
@@ -314,6 +314,7 @@ class IElement {
         Object.defineProperty(this.GetAttributes(), key, {
             set: setter,
             get: getter,
+            configurable: true,
         });
     }
 
@@ -601,6 +602,34 @@ class IElement {
         }
     }
 
+    UpdateFixedLayout() {
+        // 获取定位元素
+        let position_ancestor = this.GetPositionAncestor();
+        position_ancestor = position_ancestor == null ? this.GetParent() : position_ancestor;
+        position_ancestor = position_ancestor == null ? this.GetRoot() : position_ancestor;
+
+        const layout = new IFixedLayout();
+        layout.m_width = position_ancestor.GetLocalMaxContentWidth();
+        layout.m_height = position_ancestor.GetLocalMaxContentHeight();
+
+        const input_item = new IFixedLayoutInputItem();
+        const local_width = this.GetLocalWidth();
+        const local_height = this.GetLocalHeight();
+        const style_width = this.GetStyleWidth();
+        const style_height = this.GetStyleHeight();
+        input_item.m_width = local_width < 0 ? style_width : local_width;
+        input_item.m_height = local_height < 0 ? style_height : local_height;
+        input_item.m_left = this.GetLeft();
+        input_item.m_top = this.GetTop();
+        input_item.m_right = this.GetRight();
+        input_item.m_bottom = this.GetBottom();
+        const [output_item] = layout.Calculate([input_item]);
+        this.SetLocalX(output_item.m_x);
+        this.SetLocalY(output_item.m_y);
+        this.SetLocalWidth(output_item.m_width);
+        this.SetLocalHeight(output_item.m_height);
+    }
+
     UpdateLayout() {
         this.ApplyLayoutStyle();
         this.SetLayoutChanged(false);
@@ -609,27 +638,7 @@ class IElement {
         this.SetLocalContentHeight(0);
 
         if (this.IsFixedPosition()) {
-            // 获取定位元素
-            let position_ancestor = this.GetPositionAncestor();
-            position_ancestor = position_ancestor == null ? this.GetParent() : position_ancestor;
-            position_ancestor = position_ancestor == null ? this.GetRoot() : position_ancestor;
-
-            const layout = new IFixedLayout();
-            layout.m_width = position_ancestor.GetLocalMaxContentWidth();
-            layout.m_height = position_ancestor.GetLocalMaxContentHeight();
-
-            const input_item = new IFixedLayoutInputItem();
-            input_item.m_width = this.GetStyleWidth();
-            input_item.m_height = this.GetStyleHeight();
-            input_item.m_left = this.GetLeft();
-            input_item.m_top = this.GetTop();
-            input_item.m_right = this.GetRight();
-            input_item.m_bottom = this.GetBottom();
-            const [output_item] = layout.Calculate([input_item]);
-            this.SetLocalX(output_item.m_x);
-            this.SetLocalY(output_item.m_y);
-            this.SetLocalWidth(output_item.m_width);
-            this.SetLocalHeight(output_item.m_height);
+            this.UpdateFixedLayout();
         }
         if (this.IsVisible()) {
             if (this.IsFlexDisplay()) {
@@ -746,11 +755,11 @@ class IElement {
         const line_height = styles["line-height"];
         if (line_height) {
             if (line_height.IsPixelValue()) {
-                this.SetLineHeight(line_height.GetPixelValue(this.GetFontSize() * 1.5));
+                this.SetLineHeight(line_height.GetPixelValue(this.GetFontSize() * 1.5) / this.GetFontSize());
             } else if (line_height.IsPercentage()) {
-                this.SetLineHeight(line_height.GetPercentageValue(150) / 100 * this.GetFontSize());
+                this.SetLineHeight(line_height.GetPercentageValue(150) / 100);
             } else if (line_height.IsNumber()) {
-                this.SetLineHeight(line_height.GetNumberValue(1.5) * this.GetFontSize());
+                this.SetLineHeight(line_height.GetNumberValue(1.5));
             }
         } else {
             this.SetLineHeight((parent && is_support_inherit_style) ? parent.GetLineHeight() : this.GetLineHeight());

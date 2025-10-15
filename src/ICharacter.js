@@ -16,11 +16,11 @@ class ICharacter extends IElement {
         this.m_character_height = 0;
         this.SetTagName("ICharacter");
         this.SetFontSize(16);
-        this.SetLineHeight(24);
+        this.SetLineHeight(1.5);
         this.SetFontFamily("Arial");
         this.SetFontColor("black");
 
-        this.SetAttributeSetterGetter("character", (value) => { this.SetCharacter(value); });
+        this.SetAttributeSetterGetter("value", (value) => { this.SetCharacter(value); });
     }
 
     SetCharacter(character) {
@@ -40,7 +40,7 @@ class ICharacter extends IElement {
     // https://developer.mozilla.org/zh-CN/docs/Web/CSS/font
     // font: font-style font-variant font-weight font-size/line-height font-family
     GetFont() {
-        return this.GetFontSize() + "px/" + this.GetLineHeight() + "px " + this.GetFontFamily();
+        return this.GetFontSize() + "px/" + this.GetLineHeight() + " " + this.GetFontFamily();
     }
 
     GetLayoutWidth() {
@@ -60,25 +60,35 @@ class ICharacter extends IElement {
         const style_height = this.GetStyleHeight();
         if (style_height >= 0) return style_height;
         // 获取行高
-        const line_height = this.GetLineHeight();
+        const line_height = this.GetLineHeight() * this.GetFontSize();
         return line_height < 0 ? 0 : line_height;
     }
 
     UpdateLayout() {
+        if (!this.IsLayoutChanged()) {
+            return false;
+        }
+
+        // 应用样式 重置更新标记和内容宽高
+        this.ApplyLayoutStyle();
+        this.SetLayoutChanged(false);
+        this.SetPositionChanged(true);
+        this.SetLocalContentWidth(0);
+        this.SetLocalContentHeight(0);
+
         // 测量字符宽高
         const measure = this.GetWindow().GetWindowPainter().MeasureText(String.fromCodePoint(this.m_character), this.GetFont());
         this.m_character_width = measure ? measure.width : 0;
         this.m_character_height = measure ? (measure.fontBoundingBoxAscent + measure.fontBoundingBoxDescent) : 0;
+
         // 直接设置宽高
         this.SetLocalWidth(this.GetLayoutWidth());
         this.SetLocalHeight(this.GetLayoutHeight());
-        // 调用基类更新布局
-        super.UpdateLayout();
     }
 
     OnRenderContent(painter) {
         const character = String.fromCodePoint(this.m_character);
-        const x = this.GetContentX();
+        const x = this.GetContentX() + (this.GetMaxContentWidth() - this.m_character_width) / 2;
         const y = this.GetContentY() + (this.GetMaxContentHeight() - this.m_character_height) / 2;
         painter.FillText(character, x, y, this.GetFont(), this.GetFontColor());
     }
