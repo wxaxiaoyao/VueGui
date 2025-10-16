@@ -52,7 +52,7 @@ class VueGuiWindow extends CanvasWindow {
             remove: child => {
                 const parent = child.GetParent()
                 if (parent) {
-                    parent.RemoveChildren(child)
+                    parent.DeleteChildren(child)
                 }
             },
 
@@ -74,13 +74,18 @@ class VueGuiWindow extends CanvasWindow {
             },
 
             createComment: text => {
-                return new IComment(text);
+                const comment = new IComment(text);
+                comment.SetWindow(this);
+                comment.SetRoot(root);
+                return comment;
             },
 
             setText: (node, text) => {
+                node.SetText(text);
             },
 
             setElementText: (el, text) => {
+                el.SetText(text);
             },
 
             parentNode: node => {

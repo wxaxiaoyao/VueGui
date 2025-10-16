@@ -1,5 +1,5 @@
 
-import { IInlineSelectorStyle } from "./IStyle.js";
+import { DefaultSelectorStyle, InlineSelectorStyle, IStyleItem } from "./IStyle.js";
 import { IFixedLayout, IFixedLayoutInputItem, IBoxLayout, IBoxLayoutInputItem, IFlexLayout, IFlexLayoutInputItem } from "./ILayout.js";
 
 class IElement {
@@ -63,6 +63,7 @@ class IElement {
         this.m_childrens = [];
         this.m_attributes = {};
         this.m_styles = {};
+        this.m_support_style = true;
         this.m_children_changed = false;
         this.m_attribute_changed = false;
         this.m_style_changed = false;
@@ -108,6 +109,7 @@ class IElement {
     GetChildrens() { return this.m_childrens; }
     GetAttributes() { return this.m_attributes; }
     GetStyles() { return this.m_styles; }
+    SetSupportStyle(support_style) { this.m_m_support_style = support_style; }
     SetParent(parent) { this.m_parent = parent; }
     GetParent() { return this.m_parent; }
     SetTagName(tagname) { this.m_tagname = tagname; }
@@ -378,12 +380,60 @@ class IElement {
         this.m_children_changed = false;
     }
 
+    GetAttributeBooleanValue(attribute_value) {
+        return attribute_value === "true" || attribute_value === true || attribute_value === "" || attribute_value === "yes" || attribute_value === "on";
+    }
+
+    GetAttributeIntegerValue(attribute_value) {
+        return parseInt(attribute_value);
+    }
+
+    GetAttributeNumberValue(attribute_value) {
+        return parseFloat(attribute_value);
+    }
+
+    GetAttributeStringValue(attribute_value) {
+        return attribute_value;
+    }
+
     UpdateAttribute() {
         this.m_attribute_changed = false;
     }
 
+    SetDefaultStyle(default_style) {
+        if (this.m_default_selector_style) {
+            this.m_default_selector_style.SetStyle(default_style);
+        } else {
+            this.m_default_selector_style = new DefaultSelectorStyle(default_style);
+        }
+        this.m_style_changed = true;
+        this.Refresh();
+    }
+
+    MergeStyle(dst_styles, src_styles) {
+        for (let key in src_styles) {
+            const src_style_item = src_styles[key];
+            const dst_style_item = dst_styles[key];
+            if (dst_style_item === undefined || dst_style_item.m_priority < src_style_item.m_priority) {
+                dst_styles[key] = src_style_item;
+            }
+        }
+    }
+
+    SetDefaultStyleItem(style_key, style_value) {
+        this.m_default_selector_style = this.m_default_selector_style || new DefaultSelectorStyle();
+        this.m_default_selector_style.SetStyleItem(style_key, style_value);
+    }
+
+    SetStyleItem(style_key, style_value) {
+        this.m_styles[style_key] = new IStyleItem(style_key, style_value);
+    }
+
     UpdateStyle() {
-        this.m_style_changed = false;
+        this.SetStyleChanged(false);
+        if (!this.m_support_style) {
+            return;
+        }
 
         if (this.m_selector_style_changed) {
             // 更新选择器样式
@@ -391,17 +441,27 @@ class IElement {
 
         if (this.m_inline_style_changed) {
             // 更新内联样式
-            this.m_inline_selector_style = new IInlineSelectorStyle(this.m_attribute_style);
+            this.m_inline_selector_style = new InlineSelectorStyle(this.m_attribute_style);
             this.m_inline_style_changed = false;
         }
 
         // 合并样式
-        if (this.m_inline_selector_style) {
-            this.m_styles = this.m_inline_selector_style.GetStyle();
+        const styles = {};
+        // 合并默认样式
+        if (this.m_default_selector_style) {
+            const default_styles = this.m_default_selector_style.GetStyle();
+            this.MergeStyle(styles, default_styles);
         }
+        // 合并内联样式
+        if (this.m_inline_selector_style) {
+            const inline_styles = this.m_inline_selector_style.GetStyle();
+            this.MergeStyle(styles, inline_styles);
+        }
+        this.m_styles = styles;
 
         // 生效元素样式
         this.ApplyElementStyle();
+        this.SetLayoutChanged(true);
     }
 
     GetLayoutWidth() {
@@ -423,19 +483,16 @@ class IElement {
         const style_height = this.GetStyleHeight();
         if (style_height >= 0) return style_height;
         // 元素宽高没有被设置, 则返回父元素宽高
-        const parent = this.GetParent();
-        const layout_height = parent == null ? 0 : (parent.GetLocalMaxContentHeight() - this.GetMarginTop() - this.GetMarginBottom());
-        return layout_height < 0 ? 0 : layout_height;
-
+        return -1;
     }
 
     UpdateBoxLayout() {
         const layout_width = this.GetLayoutWidth();
         const layout_height = this.GetLayoutHeight();
-        const is_auto_height = this.GetLocalHeight() < 0 && this.GetStyleHeight() < 0;
+        const is_auto_height = layout_height < 0;
 
         this.SetLocalWidth(layout_width);
-        this.SetLocalHeight(layout_height);
+        this.SetLocalHeight(layout_height < 0 ? 0 : layout_height);
 
         const layout = new IBoxLayout();
         let local_max_content_width = this.GetLocalMaxContentWidth();
@@ -502,10 +559,10 @@ class IElement {
     UpdateFlexLayout() {
         const layout_width = this.GetLayoutWidth();
         const layout_height = this.GetLayoutHeight();
-        const is_auto_height = this.GetLocalHeight() < 0 && this.GetStyleHeight() < 0;
+        const is_auto_height = layout_height < 0;
 
         this.SetLocalWidth(layout_width);
-        this.SetLocalHeight(layout_height);
+        this.SetLocalHeight(layout_height < 0 ? 0 : layout_height);
 
         const styles = this.GetStyles() || {};
         const flex_direction = styles["flex-direction"];
@@ -734,6 +791,10 @@ class IElement {
 
     // 应用元素样式
     ApplyElementStyle() {
+        if (!this.m_support_style) {
+            return;
+        }
+
         const styles = this.GetStyles();
         const parent = this.GetParent();
         const is_support_inherit_style = false;
@@ -845,7 +906,7 @@ class IElement {
         if (this.IsStyleChanged()) this.UpdateStyle();
 
         const styles = this.GetStyles();
-        if (!styles) return;
+        if (!styles || !this.m_support_style) return;
         let parent = this.GetParent();
         let parent_local_width = 0;
         let parent_local_height = 0;

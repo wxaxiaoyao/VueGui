@@ -37,6 +37,30 @@ class ICharacter extends IElement {
         this.SetLayoutChanged(true);
     }
 
+    SetFontSize(font_size) {
+        if (this.m_font_size === font_size) {
+            return;
+        }
+        this.m_font_size = font_size;
+        this.SetLayoutChanged(true);
+    }
+
+    SetFontFamily(font_family) {
+        if (this.m_font_family === font_family) {
+            return;
+        }
+        this.m_font_family = font_family;
+        this.SetLayoutChanged(true);
+    }
+    
+    SetLineHeight(line_height) {
+        if (this.m_line_height === line_height) {
+            return;
+        }
+        this.m_line_height = line_height;
+        this.SetLayoutChanged(true);
+    }
+
     // https://developer.mozilla.org/zh-CN/docs/Web/CSS/font
     // font: font-style font-variant font-weight font-size/line-height font-family
     GetFont() {

@@ -16,4 +16,3 @@ const frame_request_callback = () => {
 frame_request_callback();
 
 window.vue_gui_window = vue_gui_window;
-console.log(vue_gui_window)

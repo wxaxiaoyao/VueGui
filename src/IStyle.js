@@ -6,11 +6,24 @@ export const IStyleTypeColor = Symbol("color");
 export const IStyleTypePercentage = Symbol("percentage");
 export const IStyleTypePixel = Symbol("pixel");
 
+// 标签样式优先级 [0x1 << 0, 0x1 << 8)
+// 选择器样式式优先级 [0x1 << 8, 0x1 << 16)
+// 内联样式优先级 0x1 << 24
+// important 样式优先级 0x1 << 25
+// 默认样式优先级 0x0
+// JavaScript 是32有符号数的位运算
+const DefaultStylePriority = 0x0;
+const InlineStylePriority = 0x1 << 24;
+const DefaultImportantStylePriority = 0x1 << 25;
+const TagImportantStylePriority = 0x1 << 26;
+const SelectorImportantStylePriority = 0x1 << 27;
+const InlineImportantStylePriority = 0x1 << 28;
+
 export class IStyleItem {
-    constructor(style_key, style_value, important) {
+    constructor(style_key, style_value, important, priority) {
         this.m_style_key = style_key;
-        this.m_important = important;
-        this.m_priority = 0;
+        this.m_important = important || false;
+        this.m_priority = priority || 0;
 
         if (style_key === "background-color" ||
             style_key === "color" ||
@@ -100,7 +113,10 @@ export class IStyleItem {
     GetStringValue(default_value) { return this.m_value_type === IStyleTypeString ? this.m_style_value : default_value; }
     GetIntegerValue(default_value) { return parseInt((this.m_value_type === IStyleTypeNumber || this.m_value_type === IStyleTypeInteger) ? this.m_style_value : default_value); }
     GetNumberValue(default_value) { return (this.m_value_type === IStyleTypeNumber || this.m_value_type == IStyleTypeInteger) ? this.m_style_value : default_value; }
-
+    SetPriority(priority) { this.m_priority = priority; }
+    GetPriority() { return this.m_priority; }
+    SetImportant(important) { this.m_important = important; }
+    IsImportant() { return this.m_important; }
     GetDimensionValue(base_value, default_value) {
         if (this.m_value_type === IStyleTypePixel) {
             return this.m_style_value;
@@ -118,7 +134,9 @@ export class IStyleItem {
 
 export class ISelectorStyle {
     constructor() {
-        this.m_styles = {};
+        this.m_priority = 0; // 选择器优先级
+        this.m_important_priority = 0; // important 优先级
+        this.m_style = {}; // 样式
         this.m_selector_selectors = {}; // 交集选择器 .class.class
         this.m_attribute_selectors = {}; // 属性选择器 .class[attr=value]
         this.m_pseudo_class_selectors = {}; // 伪类选择器 .class:hover
@@ -128,7 +146,26 @@ export class ISelectorStyle {
         this.m_general_sibling_selectors = {};  // 一般后续节点选择器 .class~.class
     }
 
-    GetStyle() { return this.m_styles; }
+    GetStyle() { return this.m_style; }
+
+    SetStyle(style) {
+        if (style instanceof String || typeof style === "string") {
+            this.SetStyleText(style);
+        } else if (style instanceof Object || typeof style === "object") {
+            for (let key in style) {
+                this.SetStyleItem(key, style[key]);
+            }
+        }
+        this.SetStylePriority(this.m_priority, this.m_important_priority);
+    }
+
+    SetStylePriority(priority, important_priority) {
+        const styles = this.GetStyle();
+        for (let key in styles) {
+            const style_item = styles[key];
+            style_item.SetPriority(style_item.m_important ? important_priority : priority);
+        }
+    }
 
     SetStyleText(style_text) {
         for (const item of style_text.split(";")) {
@@ -157,92 +194,97 @@ export class ISelectorStyle {
                 values.push(values[1]);
             }
             if (style_key === "margin") {
-                this.m_styles["margin-top"] = new IStyleItem("margin-top", values[0], important);
-                this.m_styles["margin-right"] = new IStyleItem("margin-right", values[1], important);
-                this.m_styles["margin-bottom"] = new IStyleItem("margin-bottom", values[2], important);
-                this.m_styles["margin-left"] = new IStyleItem("margin-left", values[3], important);
+                this.m_style["margin-top"] = new IStyleItem("margin-top", values[0], important);
+                this.m_style["margin-right"] = new IStyleItem("margin-right", values[1], important);
+                this.m_style["margin-bottom"] = new IStyleItem("margin-bottom", values[2], important);
+                this.m_style["margin-left"] = new IStyleItem("margin-left", values[3], important);
             } else if (style_key === "padding") {
-                this.m_styles["padding-top"] = new IStyleItem("padding-top", values[0], important);
-                this.m_styles["padding-right"] = new IStyleItem("padding-right", values[1], important);
-                this.m_styles["padding-bottom"] = new IStyleItem("padding-bottom", values[2], important);
-                this.m_styles["padding-left"] = new IStyleItem("padding-left", values[3], important);
+                this.m_style["padding-top"] = new IStyleItem("padding-top", values[0], important);
+                this.m_style["padding-right"] = new IStyleItem("padding-right", values[1], important);
+                this.m_style["padding-bottom"] = new IStyleItem("padding-bottom", values[2], important);
+                this.m_style["padding-left"] = new IStyleItem("padding-left", values[3], important);
             } else if (style_key === "border-width") {
-                this.m_styles["border-top-width"] = new IStyleItem("border-top-width", values[0], important);
-                this.m_styles["border-right-width"] = new IStyleItem("border-right-width", values[1], important);
-                this.m_styles["border-bottom-width"] = new IStyleItem("border-bottom-width", values[2], important);
-                this.m_styles["border-left-width"] = new IStyleItem("border-left-width", values[3], important);
+                this.m_style["border-top-width"] = new IStyleItem("border-top-width", values[0], important);
+                this.m_style["border-right-width"] = new IStyleItem("border-right-width", values[1], important);
+                this.m_style["border-bottom-width"] = new IStyleItem("border-bottom-width", values[2], important);
+                this.m_style["border-left-width"] = new IStyleItem("border-left-width", values[3], important);
             } else if (style_key === "border-color") {
-                this.m_styles["border-top-color"] = new IStyleItem("border-top-color", values[0], important);
-                this.m_styles["border-right-color"] = new IStyleItem("border-right-color", values[1], important);
-                this.m_styles["border-bottom-color"] = new IStyleItem("border-bottom-color", values[2], important);
-                this.m_styles["border-left-color"] = new IStyleItem("border-left-color", values[3], important);
+                this.m_style["border-top-color"] = new IStyleItem("border-top-color", values[0], important);
+                this.m_style["border-right-color"] = new IStyleItem("border-right-color", values[1], important);
+                this.m_style["border-bottom-color"] = new IStyleItem("border-bottom-color", values[2], important);
+                this.m_style["border-left-color"] = new IStyleItem("border-left-color", values[3], important);
             } else if (style_key === "border-style") {
-                this.m_styles["border-top-style"] = new IStyleItem("border-top-style", values[0], important);
-                this.m_styles["border-right-style"] = new IStyleItem("border-right-style", values[1], important);
-                this.m_styles["border-bottom-style"] = new IStyleItem("border-bottom-style", values[2], important);
-                this.m_styles["border-left-style"] = new IStyleItem("border-left-style", values[3], important);
+                this.m_style["border-top-style"] = new IStyleItem("border-top-style", values[0], important);
+                this.m_style["border-right-style"] = new IStyleItem("border-right-style", values[1], important);
+                this.m_style["border-bottom-style"] = new IStyleItem("border-bottom-style", values[2], important);
+                this.m_style["border-left-style"] = new IStyleItem("border-left-style", values[3], important);
             }
         } else if (style_key === "border" || style_key === "border-left" || style_key === "border-right" || style_key === "border-top" || style_key === "border-bottom") {
             const border_width = values.length > 0 ? values[0] : "0px";
             const border_style = values.length > 1 ? values[1] : "solid";
             const border_color = values.length > 2 ? values[2] : "black";
             if (style_key === "border") {
-                this.m_styles["border-top-width"] = new IStyleItem("border-top-width", border_width, important);
-                this.m_styles["border-right-width"] = new IStyleItem("border-right-width", border_width, important);
-                this.m_styles["border-bottom-width"] = new IStyleItem("border-bottom-width", border_width, important);
-                this.m_styles["border-left-width"] = new IStyleItem("border-left-width", border_width, important);
-                this.m_styles["border-top-style"] = new IStyleItem("border-top-style", border_style, important);
-                this.m_styles["border-right-style"] = new IStyleItem("border-right-style", border_style, important);
-                this.m_styles["border-bottom-style"] = new IStyleItem("border-bottom-style", border_style, important);
-                this.m_styles["border-left-style"] = new IStyleItem("border-left-style", border_style, important);
-                this.m_styles["border-top-color"] = new IStyleItem("border-top-color", border_color, important);
-                this.m_styles["border-right-color"] = new IStyleItem("border-right-color", border_color, important);
-                this.m_styles["border-bottom-color"] = new IStyleItem("border-bottom-color", border_color, important);
-                this.m_styles["border-left-color"] = new IStyleItem("border-left-color", border_color, important);
+                this.m_style["border-top-width"] = new IStyleItem("border-top-width", border_width, important);
+                this.m_style["border-right-width"] = new IStyleItem("border-right-width", border_width, important);
+                this.m_style["border-bottom-width"] = new IStyleItem("border-bottom-width", border_width, important);
+                this.m_style["border-left-width"] = new IStyleItem("border-left-width", border_width, important);
+                this.m_style["border-top-style"] = new IStyleItem("border-top-style", border_style, important);
+                this.m_style["border-right-style"] = new IStyleItem("border-right-style", border_style, important);
+                this.m_style["border-bottom-style"] = new IStyleItem("border-bottom-style", border_style, important);
+                this.m_style["border-left-style"] = new IStyleItem("border-left-style", border_style, important);
+                this.m_style["border-top-color"] = new IStyleItem("border-top-color", border_color, important);
+                this.m_style["border-right-color"] = new IStyleItem("border-right-color", border_color, important);
+                this.m_style["border-bottom-color"] = new IStyleItem("border-bottom-color", border_color, important);
+                this.m_style["border-left-color"] = new IStyleItem("border-left-color", border_color, important);
             } else if (style_key === "border-left") {
-                this.m_styles["border-left-width"] = new IStyleItem("border-left-width", border_width, important);
-                this.m_styles["border-left-style"] = new IStyleItem("border-left-style", border_style, important);
-                this.m_styles["border-left-color"] = new IStyleItem("border-left-color", border_color, important);
+                this.m_style["border-left-width"] = new IStyleItem("border-left-width", border_width, important);
+                this.m_style["border-left-style"] = new IStyleItem("border-left-style", border_style, important);
+                this.m_style["border-left-color"] = new IStyleItem("border-left-color", border_color, important);
             } else if (style_key === "border-right") {
-                this.m_styles["border-right-width"] = new IStyleItem("border-right-width", border_width, important);
-                this.m_styles["border-right-style"] = new IStyleItem("border-right-style", border_style, important);
-                this.m_styles["border-right-color"] = new IStyleItem("border-right-color", border_color, important);
+                this.m_style["border-right-width"] = new IStyleItem("border-right-width", border_width, important);
+                this.m_style["border-right-style"] = new IStyleItem("border-right-style", border_style, important);
+                this.m_style["border-right-color"] = new IStyleItem("border-right-color", border_color, important);
             } else if (style_key === "border-top") {
-                this.m_styles["border-top-width"] = new IStyleItem("border-top-width", border_width, important);
-                this.m_styles["border-top-style"] = new IStyleItem("border-top-style", border_style, important);
-                this.m_styles["border-top-color"] = new IStyleItem("border-top-color", border_color, important);
+                this.m_style["border-top-width"] = new IStyleItem("border-top-width", border_width, important);
+                this.m_style["border-top-style"] = new IStyleItem("border-top-style", border_style, important);
+                this.m_style["border-top-color"] = new IStyleItem("border-top-color", border_color, important);
             } else if (style_key === "border-bottom") {
-                this.m_styles["border-bottom-width"] = new IStyleItem("border-bottom-width", border_width, important);
-                this.m_styles["border-bottom-style"] = new IStyleItem("border-bottom-style", border_style, important);
-                this.m_styles["border-bottom-color"] = new IStyleItem("border-bottom-color", border_color, important);
+                this.m_style["border-bottom-width"] = new IStyleItem("border-bottom-width", border_width, important);
+                this.m_style["border-bottom-style"] = new IStyleItem("border-bottom-style", border_style, important);
+                this.m_style["border-bottom-color"] = new IStyleItem("border-bottom-color", border_color, important);
             }
         } else if (style_key === "gap") {
-            this.m_styles["row-gap"] = new IStyleItem("row-gap", values[0], important);
-            this.m_styles["column-gap"] = new IStyleItem("column-gap", values.length > 1 ? values[1] : values[0], important);
+            this.m_style["row-gap"] = new IStyleItem("row-gap", values[0], important);
+            this.m_style["column-gap"] = new IStyleItem("column-gap", values.length > 1 ? values[1] : values[0], important);
         } else if (style_key === "overflow") {
-            this.m_styles["overflow-x"] = new IStyleItem("overflow-x", values.length > 0 ? values[0] : "auto", important);
-            this.m_styles["overflow-y"] = new IStyleItem("overflow-y", values.length > 1 ? values[1] : "auto", important);
+            this.m_style["overflow-x"] = new IStyleItem("overflow-x", values.length > 0 ? values[0] : "auto", important);
+            this.m_style["overflow-y"] = new IStyleItem("overflow-y", values.length > 1 ? values[1] : "auto", important);
         } else if (style_key === "flex") {
-            this.m_styles["flex-grow"] = new IStyleItem("flex-grow", values.length > 0 ? values[0] : "0", important);
-            this.m_styles["flex-shrink"] = new IStyleItem("flex-shrink", values.length > 1 ? values[1] : "1", important);
-            this.m_styles["flex-basis"] = new IStyleItem("flex-basis", values.length > 2 ? values[2] : "auto", important);
+            this.m_style["flex-grow"] = new IStyleItem("flex-grow", values.length > 0 ? values[0] : "0", important);
+            this.m_style["flex-shrink"] = new IStyleItem("flex-shrink", values.length > 1 ? values[1] : "1", important);
+            this.m_style["flex-basis"] = new IStyleItem("flex-basis", values.length > 2 ? values[2] : "auto", important);
         } else {
-            this.m_styles[style_key] = new IStyleItem(style_key, values[0], important);
+            this.m_style[style_key] = new IStyleItem(style_key, values[0], important);
         }
     }
 };
 
-// 内联选择器样式
-export class IInlineSelectorStyle extends ISelectorStyle {
+export class DefaultSelectorStyle extends ISelectorStyle {
     constructor(style_text) {
         super();
-        if (style_text instanceof String || typeof style_text === "string") {
-            this.SetStyleText(style_text);
-        } else if (style_text instanceof Object || typeof style_text === "object") {
-            for (let key in style_text) {
-                this.SetStyleItem(key, style_text[key]);
-            }
-        }
+        this.m_priority = DefaultStylePriority;
+        this.m_important_priority = DefaultImportantStylePriority;
+        this.SetStyle(style_text);
+    }
+};
+
+// 内联选择器样式
+export class InlineSelectorStyle extends ISelectorStyle {
+    constructor(style_text) {
+        super();
+        this.m_priority = InlineStylePriority;
+        this.m_important_priority = InlineImportantStylePriority;
+        this.SetStyle(style_text);
     }
 };
 
