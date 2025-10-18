@@ -1,28 +1,47 @@
-import { IElement } from "./IElement.js";
+import { IFlexLayoutElement } from "./IElement.js";
 import { Character } from "./ICharacter.js";
 
-export class IText extends IElement {
+// 文本元素
+// 1 继承弹性布局元素， 实现文本布局
+// 2 将文本转换成字符子元素， 实现文本显示
+export class IText extends IFlexLayoutElement {
     constructor() {
         super();
         this.SetTagName("IText");
         this.SetFontSize(16);
         this.SetFontFamily("Arial");
         this.SetLineHeight(1.5);
-        this.m_wrap = false; // 是否自动换行
+        this.SetFontColor("black");
 
         this.SetAttributeSetterGetter("value", (value) => { this.SetText(value); });
-        this.SetAttributeSetterGetter("wrap", (value) => { this.SetWrap(this.GetAttributeBooleanValue(value)); });
-        // this.SetAttributeSetterGetter("font-size", (value) => { this.SetFontSize(this.GetAttributeNumberValue(value)); });
-        // this.SetAttributeSetterGetter("font-family", (value) => { this.SetFontFamily(value); });
-        // this.SetAttributeSetterGetter("line-height", (value) => { this.SetLineHeight(this.GetAttributeNumberValue(value)); });
+        this.SetAttributeSetterGetter("align", (value) => { this.SetStyleJustifyContent(value); })
+        this.SetAttributeSetterGetter("font-size", (value) => { this.SetFontSize(this.GetAttributeNumberValue(value)); });
+        this.SetAttributeSetterGetter("font-family", (value) => { this.SetFontFamily(this.GetAttributeStringValue(value)); });
+        this.SetAttributeSetterGetter("line-height", (value) => { this.SetLineHeight(this.GetAttributeNumberValue(value)); });
     }
 
-    SetWrap(wrap) {
-        if (this.m_wrap === wrap) {
+    SetFontSize(font_size) {
+        if (this.m_font_size === font_size) {
             return;
         }
-        this.m_wrap = wrap;
-        this.SetLayoutChanged(true);
+        this.m_font_size = font_size;
+        this.MarkLayoutChanged();
+    }
+
+    SetFontFamily(font_family) {
+        if (this.m_font_family === font_family) {
+            return;
+        }
+        this.m_font_family = font_family;
+        this.MarkLayoutChanged();
+    }
+
+    SetLineHeight(line_height) {
+        if (this.m_line_height === line_height) {
+            return;
+        }
+        this.m_line_height = line_height;
+        this.MarkLayoutChanged();
     }
 
     SetText(text) {
@@ -37,24 +56,21 @@ export class IText extends IElement {
             character.SetWindow(this.GetWindow());
             character.SetRoot(this.GetRoot());
             character.SetSupportStyle(false);
+            character.SetOnMouseDownCallBack(this.OnMouseDown.bind(this));
+            character.SetOnMouseMoveCallBack(this.OnMouseMove.bind(this));
+            character.SetOnMouseUpCallBack(this.OnMouseUp.bind(this));
+            character.SetOnClickCallBack(this.OnClick.bind(this));
+            character.SetOnContextMenuCallBack(this.OnContextMenu.bind(this));
             childrens.push(character);
         }
         this.m_childrens = childrens;
         this.m_text = text;
-        this.SetLayoutChanged(true);
+        this.MarkLayoutChanged();
+        this.Refresh();
     }
 
     ApplyLayoutStyle() {
         super.ApplyLayoutStyle();
-        
-        // 强制使用弹性布局
-        this.SetStyleItem("display", "flex");
-        this.SetStyleItem("flex-direction", "row");
-        this.SetStyleItem("flex-wrap", this.m_wrap ? "wrap" : "nowrap");
-        this.SetStyleItem("justify-content", "flex-start");
-        this.SetStyleItem("align-items", "center");
-        this.SetStyleDisplay("flex");
-
         // 设置字符字体信息
         const font_color = this.GetFontColor();
         const font_size = this.GetFontSize();
@@ -69,6 +85,16 @@ export class IText extends IElement {
             children.SetLineHeight(line_height);
         }
     }
+
+    OnMouseDown(event) { }
+
+    OnMouseMove(event) { }
+
+    OnMouseUp(event) { }
+
+    OnClick(event) { }
+
+    OnContextMenu(event) { }
 }
 
 export class Text extends IText {

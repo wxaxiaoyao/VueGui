@@ -1,10 +1,8 @@
+import { GetAliasSet } from "./IUtil.js";
 import { Character, Icon } from "./ICharacter.js";
 import { Text } from "./IText.js";
+import { Button } from "./IButton.js";
 const custom_element_constructors = {};
-
-custom_element_constructors["character"] = () => new Character();
-custom_element_constructors["icon"] = () => new Icon();
-custom_element_constructors["text"] = () => new Text();
 
 export function CreateCustomElement(tag) {
     const constructor = custom_element_constructors[tag];
@@ -16,5 +14,13 @@ export function IsCustomElement(tag) {
 }
 
 export function RegisterCustomElement(tag, constructor) {
-    custom_element_constructors[tag] = constructor;
+    const tag_set = GetAliasSet(tag);
+    tag_set.forEach((tag) => {
+        custom_element_constructors[tag] = constructor;
+    });
 }
+
+RegisterCustomElement("character", () => new Character());
+RegisterCustomElement("icon", () => new Icon());
+RegisterCustomElement("text", () => new Text());
+RegisterCustomElement("button", () => new Button());

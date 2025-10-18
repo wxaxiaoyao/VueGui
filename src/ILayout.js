@@ -13,11 +13,15 @@ const ConstantNoWrap = Symbol("ConstantNoWrap");
 
 const ConstantMap = {
     "none": ConstantNone,
+    "top": ConstantStart,
+    "left": ConstantStart,
     "start": ConstantStart,
     "flex-start": ConstantStart,
     "center": ConstantCenter,
-    "end": ConstantEnd,
     "flex-end": ConstantEnd,
+    "end": ConstantEnd,
+    "right": ConstantEnd,
+    "bottom": ConstantEnd,
     "space-between": ConstantSpaceBetween,
     "space-around": ConstantSpaceAround,
     "space-evenly": ConstantSpaceEvenly,

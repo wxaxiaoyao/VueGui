@@ -1,5 +1,7 @@
 
 import { createRenderer } from "vue"
+import { hyphenate } from '@vue/shared'
+
 import { CanvasWindow } from "./IWindow.js";
 import { IElement } from "./IElement.js";
 import { CreateCustomElement } from "./CustomElement.js";
@@ -31,14 +33,38 @@ class VueGuiWindow extends CanvasWindow {
             this.m_vue_app.config.compilerOptions.isCustomElement = (tag) => true; // 所有元素均为定制元素
             this.m_vue_app.mount(this.GetRoot());
         });
-
     }
 
     GetVueRendererOptions() {
         const root = this.GetRoot();
+
         return {
             patchProp: (el, key, prevValue, nextValue, namespace, parentComponent) => {
-                el.InsertAttribute(key, nextValue);
+                if (key === 'style') {
+                    if (nextValue) {
+                        if (typeof nextValue === 'string') {
+                            el.InsertAttribute(key, nextValue);
+                        } else {
+                            let cssString = '';
+                            for (const key in nextValue) {
+                                cssString = cssString + hyphenate(key) + ":" + nextValue[key] + ";";
+                            }
+                            el.InsertAttribute(key, cssString);
+                        }
+                    } else {
+                        el.DeleteAttribute(key);
+                    }
+                } else if (key.charCodeAt(0) === 111 /* o */ && key.charCodeAt(1) === 110 /* n */ && (key.charCodeAt(2) > 122 || key.charCodeAt(2) < 97) /* uppercase letter */) {
+                    // ignore v-model listeners 
+                    if (key.startsWith('onUpdate:')) return;
+                    if (nextValue) {
+                        el.AddEventListener(key.slice(2).toLowerCase(), nextValue);
+                    } else {
+                        el.RemoveEventListener(key.slice(2).toLowerCase(), prevValue);
+                    }
+                } else {
+                    el.InsertAttribute(key, nextValue);
+                }
             },
 
             insert: (child, parent, anchor) => {

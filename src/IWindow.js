@@ -1,5 +1,6 @@
 import { IPainter } from "./IPainter.js";
 import { IRoot } from "./IRoot.js";
+import { IEventMouseDown, IEventMouseMove, IEventMouseUp, IEventClick, IEventContextMenu, MOUSE_BUTTON } from "./IEvent.js";
 
 class IWindow {
     constructor(window_painter) {
@@ -99,20 +100,125 @@ class IWindow {
         this.GetRoot().SetLayoutChanged(true);
     }
 
+    OnCaptureBubbleEvent(event_name, event) {
+        const target_element = event.GetTargetElement();
+        const event_elements = event.GetEventElements();
+        const captrue_event_name = event_name + "Capture";
+        const bubble_event_name = event_name + "Bubble";
+        for (let i = 0; i < event_elements.length; i++) {
+            const event_element = event_elements[i];
+            if (event.IsStopPropapation()) {
+                return;
+            }
+            if (event.IsStopCapture()) {
+                break;
+            }
+            const event_function = event_element[captrue_event_name];
+            if (typeof event_function === 'function') {
+                event_function.call(event_element, event);
+            }
+            event_element.DispatchEvent(event, true);
+        }
+        if (event.IsStopPropapation()) {
+            return;
+        }
+        const event_function = target_element[event_name];
+        if (typeof event_function === 'function') {
+            event_function.call(target_element, event);
+        }
+        for (let i = event_elements.length - 1; i >= 0; i--) {
+            const event_element = event_elements[i];
+            if (event.IsStopPropapation()) {
+                return;
+            }
+            if (event.IsStopBubble()) {
+                break;
+            }
+            const event_function = event_element[bubble_event_name];
+            if (typeof event_function === 'function') {
+                event_function.call(event_element, event);
+            }
+            event_element.DispatchEvent(event, false);
+        }
+    }
+
     OnMouseDown(x, y, button) {
         // button: 0 - left, 1 - middle, 2 - right
+        console.log("OnMouseDown", x, y, button);
+        this.m_mouse_down = true;
+        this.m_mouse_x = x;
+        this.m_mouse_y = y;
+        this.m_mouse_down_x = x;
+        this.m_mouse_down_y = y;
+        this.m_mouse_down_timestamp = Date.now();
+        this.m_mouse_button = button;
+        const event = new IEventMouseDown();
+        event.SetXY(this.m_mouse_x, this.m_mouse_y);
+        event.SetMouseDownXY(this.m_mouse_down_x, this.m_mouse_down_y);
+        event.SetButton(this.m_mouse_button);
+        event.SetMouseDownTimeStamp(this.m_mouse_down_timestamp);
+        const element = this.GetElementByXY(x, y, event);
+        event.SetTargetElement(element);
+        this.OnCaptureBubbleEvent("OnMouseDown", event)
+        this.m_mouse_down_element = element;
     }
 
     OnMouseMove(x, y) {
         // 处理鼠标移动事件
+        this.m_mouse_x = x;
+        this.m_mouse_y = y;
+        const event = new IEventMouseMove();
+        event.SetXY(this.m_mouse_x, this.m_mouse_y);
+        event.SetMouseDownXY(this.m_mouse_down_x, this.m_mouse_down_y);
+        event.SetButton(this.m_mouse_button);
+        event.SetMouseDownTimeStamp(this.m_mouse_down_timestamp);
+        const element = this.GetElementByXY(x, y, event);
+        event.SetTargetElement(element);
+        this.OnCaptureBubbleEvent("OnMouseUp", event);
     }
 
     OnMouseUp(x, y, button) {
         // button: 0 - left, 1 - middle, 2 - right
+        this.m_mouse_down = false;
+        this.m_mouse_x = x;
+        this.m_mouse_y = y;
+        this.m_mouse_button = button;
+        const event = new IEventMouseUp();
+        event.SetXY(this.m_mouse_x, this.m_mouse_y);
+        event.SetMouseDownXY(this.m_mouse_down_x, this.m_mouse_down_y);
+        event.SetButton(this.m_mouse_button);
+        event.SetMouseDownTimeStamp(this.m_mouse_down_timestamp);
+        const element = this.GetElementByXY(x, y, event);
+        event.SetTargetElement(element);
+        this.OnCaptureBubbleEvent("OnMouseUp", event);
+        this.m_mouse_up_element = element;
+
+        if (this.m_mouse_down_element === this.m_mouse_up_element) {
+            const e = button == MOUSE_BUTTON.RIGHT ? new IEventContextMenu() : new IEventClick();
+            e.SetXY(this.m_mouse_x, this.m_mouse_y);
+            e.SetMouseDownXY(this.m_mouse_down_x, this.m_mouse_down_y);
+            e.SetButton(this.m_mouse_button);
+            e.SetTargetElement(element);
+            e.SetEventElements(event.GetEventElements());
+            if (button == MOUSE_BUTTON.RIGHT) {
+                this.OnCaptureBubbleEvent("OnContextMenu", e);
+            } else {
+                this.OnCaptureBubbleEvent("OnClick", e);
+            }
+        }
     }
 
     OnMouseWheel(delta) {
         // delta: positive - scroll up, negative - scroll down
+        const event = new IEventMouseWheel();
+        event.SetXY(this.m_mouse_x, this.m_mouse_y);
+        event.SetMouseDownXY(this.m_mouse_down_x, this.m_mouse_down_y);
+        event.SetButton(this.m_mouse_button);
+        event.SetMouseDownTimeStamp(this.m_mouse_down_timestamp);
+        event.SetDelta(delta);
+        const element = this.GetElementByXY(this.m_mouse_x, this.m_mouse_y, event);
+        event.SetTargetElement(element);
+        this.OnCaptureBubbleEvent("OnMouseWheel", event);
     }
 
     OnKeyDown(key) {
@@ -123,18 +229,24 @@ class IWindow {
         // key: e.g., 'a', 'Enter', 'ArrowUp', etc.
     }
 
+    GetElementByXY(x, y, e) {
+        const root = this.GetRoot();
+        const element = root.GetElementByXY(x, y, e);
+        return element || root;
+    }
+
     // 加载字体
     async LoadFont(font_name, font_url) {
-       try {
+        try {
             // 创建 FontFace 对象
             const font = new FontFace(font_name, `url(${font_url})`);
-            
+
             // 将字体添加到文档字体集合中
             document.fonts.add(font);
-            
+
             // 等待字体加载完成
             await font.load();
-            
+
             console.log(`Font ${font_name} loaded successfully.`);
             return font; // 返回字体对象，便于后续使用
         } catch (error) {
@@ -154,13 +266,13 @@ class CanvasWindow extends IWindow {
             this.OnSize(canvas.width, canvas.height);
         });
         canvas.addEventListener('mousedown', (e) => {
-            this.OnMouseDown(e.offsetX, e.offsetY, e.button);
+            this.OnMouseDown(e.offsetX, e.offsetY, this.ConvertButton(e.button));
         });
         canvas.addEventListener('mousemove', (e) => {
             this.OnMouseMove(e.offsetX, e.offsetY);
         });
         canvas.addEventListener('mouseup', (e) => {
-            this.OnMouseUp(e.offsetX, e.offsetY, e.button);
+            this.OnMouseUp(e.offsetX, e.offsetY, this.ConvertButton(e.button));
         });
         canvas.addEventListener('wheel', (e) => {
             this.OnMouseWheel(e.deltaY);
@@ -171,6 +283,19 @@ class CanvasWindow extends IWindow {
         canvas.addEventListener('keyup', (e) => {
             this.OnKeyUp(e.key);
         });
+    }
+
+    ConvertButton(button) {
+        switch (button) {
+            case 0:
+                return MOUSE_BUTTON.LEFT;
+            case 1:
+                return MOUSE_BUTTON.MIDDLE;
+            case 2:
+                return MOUSE_BUTTON.RIGHT;
+            default:
+                return MOUSE_BUTTON.NONE;
+        }
     }
 }
 

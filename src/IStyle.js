@@ -71,14 +71,17 @@ export class IStyleItem {
             style_key === "line-height" ||
             style_key === "row-gap" ||
             style_key === "column-gap") {
-            if (style_value.endsWith("px")) {
+            if (typeof style_value === "number") {
+                this.m_value_type = IStyleTypeNumber;
+                this.m_style_value = style_value;
+            } else if (style_value.endsWith("px")) {
                 this.m_value_type = IStyleTypePixel;
                 this.m_style_value = parseFloat(style_value.substring(0, style_value.length - 2));
             } else if (style_value.endsWith("%")) {
                 this.m_value_type = IStyleTypePercentage;
                 this.m_style_value = parseFloat(style_value.substring(0, style_value.length - 1));
             } else if (style_value.charCodeAt(0) >= 48 && style_value.charCodeAt(0) <= 57) {
-                if (style_value.indxexOf(".") >= 0) {
+                if (style_value.indexOf(".") >= 0) {
                     this.m_value_type = IStyleTypeNumber;
                     this.m_style_value = parseFloat(style_value);
                 } else {
@@ -101,18 +104,18 @@ export class IStyleItem {
         }
     }
 
-    IsPixelValue() { return this.m_value_type === IStyleTypePixel; }
+    IsPixelValue() { return this.m_value_type === IStyleTypePixel || this.m_value_type === IStyleTypeInteger || this.m_value_type === IStyleTypeNumber; }
     IsColorValue() { return this.m_value_type === IStyleTypeColor; }
     IsStringValue() { return this.m_value_type === IStyleTypeString; }
-    IsIntegerValue() { return this.m_value_type === IStyleTypeInteger; }
+    IsIntegerValue() { return this.m_value_type === IStyleTypeInteger || this.m_value_type === IStyleTypeNumber; }
     IsNumberValue() { return this.m_value_type === IStyleTypeNumber || this.m_value_type === IStyleTypeInteger; }
     IsPercentageValue() { return this.m_value_type === IStyleTypePercentage; }
     IsNoneValue() { return this.m_value_type === IStyleTypeNone; }
-    GetPixelValue(default_value) { return this.m_value_type === IStyleTypePixel ? this.m_style_value : default_value; }
-    GetColorValue(default_value) { return this.m_value_type === IStyleTypeColor ? this.m_style_value : default_value; }
-    GetStringValue(default_value) { return this.m_value_type === IStyleTypeString ? this.m_style_value : default_value; }
-    GetIntegerValue(default_value) { return parseInt((this.m_value_type === IStyleTypeNumber || this.m_value_type === IStyleTypeInteger) ? this.m_style_value : default_value); }
-    GetNumberValue(default_value) { return (this.m_value_type === IStyleTypeNumber || this.m_value_type == IStyleTypeInteger) ? this.m_style_value : default_value; }
+    GetPixelValue(default_value) { return this.IsPixelValue() ? this.m_style_value : default_value; }
+    GetColorValue(default_value) { return this.IsColorValue() ? this.m_style_value : default_value; }
+    GetStringValue(default_value) { return this.IsStringValue() ? this.m_style_value : default_value; }
+    GetIntegerValue(default_value) { return parseInt(this.IsIntegerValue() ? this.m_style_value : default_value); }
+    GetNumberValue(default_value) { return this.IsNumberValue() ? this.m_style_value : default_value; }
     SetPriority(priority) { this.m_priority = priority; }
     GetPriority() { return this.m_priority; }
     SetImportant(important) { this.m_important = important; }
@@ -178,6 +181,7 @@ export class ISelectorStyle {
         }
     }
     SetStyleItem(style_key, style_value) {
+        style_value = style_value.toString();
         const values = style_value.split(" ");
         const important = values[values.length - 1] === "!important";
         if (important) values.pop();

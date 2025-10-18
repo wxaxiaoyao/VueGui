@@ -9,7 +9,7 @@ for (let i = 0; i < glyphs.length; i++) {
 }
 
 class ICharacter extends IElement {
-    constructor(window) {
+    constructor() {
         super();
         this.m_character = 0;  // 字符Unicode值
         this.m_character_width = 0;
@@ -34,7 +34,7 @@ class ICharacter extends IElement {
             return;
         }
         this.m_character = character;
-        this.SetLayoutChanged(true);
+        this.MarkLayoutChanged();
     }
 
     SetFontSize(font_size) {
@@ -42,7 +42,7 @@ class ICharacter extends IElement {
             return;
         }
         this.m_font_size = font_size;
-        this.SetLayoutChanged(true);
+        this.MarkLayoutChanged();
     }
 
     SetFontFamily(font_family) {
@@ -50,7 +50,7 @@ class ICharacter extends IElement {
             return;
         }
         this.m_font_family = font_family;
-        this.SetLayoutChanged(true);
+        this.MarkLayoutChanged();
     }
     
     SetLineHeight(line_height) {
@@ -58,7 +58,7 @@ class ICharacter extends IElement {
             return;
         }
         this.m_line_height = line_height;
-        this.SetLayoutChanged(true);
+        this.MarkLayoutChanged();
     }
 
     // https://developer.mozilla.org/zh-CN/docs/Web/CSS/font
@@ -115,6 +115,42 @@ class ICharacter extends IElement {
         const x = this.GetContentX() + (this.GetMaxContentWidth() - this.m_character_width) / 2;
         const y = this.GetContentY() + (this.GetMaxContentHeight() - this.m_character_height) / 2;
         painter.FillText(character, x, y, this.GetFont(), this.GetFontColor());
+    }
+
+    SetOnMouseDownCallBack(onmousedown_callback) { this.m_onmousedown_callback = onmousedown_callback; }
+    SetOnMouseMoveCallBack(onmousemove_callback) { this.m_onmousemove_callback = onmousemove_callback; }
+    SetOnMouseUpCallBack(onmouseup_callback) { this.m_onmouseup_callback = onmouseup_callback; }
+    SetOnClickCallBack(onclick_callback) { this.m_onclick_callback = onclick_callback; }
+    SetOnContextMenuCallBack(oncontextmenu_callback) { this.m_oncontextmenu_callback = oncontextmenu_callback; }
+
+    OnMouseDown(event) { 
+        if (this.m_onmousedown_callback) {
+            this.m_onmousedown_callback(event);
+        }
+    }
+
+    OnMouseMove(event) { 
+        if (this.m_onmousemove_callback) {
+            this.m_onmousemove_callback(event);
+        }
+    }
+
+    OnMouseUp(event) { 
+        if (this.m_onmouseup_callback) {
+            this.m_onmouseup_callback(event);
+        }
+    }
+
+    OnClick(event) { 
+        if (this.m_onclick_callback) {
+            this.m_onclick_callback(event);
+        }
+    }
+
+    OnContextMenu(event) { 
+        if (this.m_oncontextmenu_callback) {
+            this.m_oncontextmenu_callback(event);
+        }
     }
 }
 

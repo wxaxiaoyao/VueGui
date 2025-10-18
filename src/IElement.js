@@ -1,8 +1,9 @@
 
 import { DefaultSelectorStyle, InlineSelectorStyle, IStyleItem } from "./IStyle.js";
 import { IFixedLayout, IFixedLayoutInputItem, IBoxLayout, IBoxLayoutInputItem, IFlexLayout, IFlexLayoutInputItem } from "./ILayout.js";
+import { GetAliasSet } from "./IUtil.js";
 
-class IElement {
+export class IElement {
     constructor() {
         this.m_tagname = "Element";
         this.m_viewport_x = 0;
@@ -60,6 +61,7 @@ class IElement {
         this.m_root = null;
         this.m_position_ancestor = null;
         this.m_parent = null;
+        this.m_event_listeners = {};
         this.m_childrens = [];
         this.m_attributes = {};
         this.m_styles = {};
@@ -73,7 +75,20 @@ class IElement {
         this.m_horizontal_scroll = false;
         this.m_vertical_scroll = false;
         this.m_fixed_posoition = false;
+        // 布局相关
         this.m_style_display = "block";
+        this.m_style_flex_direction = "row";
+        this.m_style_flex_wrap = "nowrap";
+        this.m_style_justify_content = "flex-start";
+        this.m_style_align_items = "center";
+        this.m_style_align_content = "flex-start";
+        this.m_style_row_gap = 0;
+        this.m_style_column_gap = 0;
+        this.m_style_order = 0;
+        this.m_style_flex_grow = 0;
+        this.m_style_flex_shrink = 0;
+        this.m_style_wrap_self = false;
+        this.m_style_align_self = "none";
 
         this.SetAttributeSetterGetter("style", (style_value) => {
             this.m_inline_style_changed = true;
@@ -256,6 +271,64 @@ class IElement {
     SetText(text) { this.m_text = text; }
     GetText() { return this.m_text; }
 
+    // 边框
+    SetBorder(width, style, color) {
+        if (!color) {
+            color = color || style;
+            style = "solid";
+        }
+        width = width < 0 ? 0 : width;
+        this.m_border_top_width = width;
+        this.m_border_top_color = color;
+        this.m_border_right_width = width;
+        this.m_border_right_color = color;
+        this.m_border_bottom_width = width;
+        this.m_border_bottom_color = color;
+        this.m_border_left_width = width;
+        this.m_border_left_color = color;
+    }
+
+    // 填充 top_right_bottom_left  top_bottom_left_right  top_right_bottom_left_right
+    SetPadding(padding_top, padding_right, padding_bottom, padding_left) {
+        padding_right = padding_right || padding_top;
+        padding_bottom = padding_bottom || padding_top;
+        padding_left = padding_left || padding_right;
+        this.m_padding_top = padding_top < 0 ? 0 : padding_top;
+        this.m_padding_right = padding_right < 0 ? 0 : padding_right;
+        this.m_padding_bottom = padding_bottom < 0 ? 0 : padding_bottom;
+        this.m_padding_left = padding_left < 0 ? 0 : padding_left;
+    }
+
+    // 间距 top_right_bottom_left  top_bottom_left_right  top_right_bottom_left_right
+    SetMargin(margin_top, margin_right, margin_bottom, margin_left) {
+        margin_right = margin_right || margin_top;
+        margin_bottom = margin_bottom || margin_top;
+        margin_left = margin_left || margin_right;
+        this.m_margin_top = margin_top < 0 ? 0 : margin_top;
+        this.m_margin_right = margin_right < 0 ? 0 : margin_right;
+        this.m_margin_bottom = margin_bottom < 0 ? 0 : margin_bottom;
+        this.m_margin_left = margin_left < 0 ? 0 : margin_left;
+    }
+
+    GetElementByXY(x, y, e) {
+        const viewport_x = this.GetViewPortX();
+        const viewport_y = this.GetViewPortY();
+        const viewport_width = this.GetViewPortWidth();
+        const viewport_height = this.GetViewPortHeight();
+        if (x < viewport_x || x >= (viewport_x + viewport_width) || y < viewport_y || y >= (viewport_y + viewport_height)) return;
+        e.PushEventElement(this);
+        const childrens = this.GetChildrens();
+        for (let i = childrens.length - 1; i >= 0; i--) {
+            const children = childrens[i];
+            if (!children.IsVisible()) {
+                continue;
+            }
+            const element = children.GetElementByXY(x, y, e);
+            if (element) return element;
+        }
+        return this;
+    }
+
     // 插入子元素
     InsertChildren(target_children, anchor_children = null) {
         if (this.m_childrens.includes(target_children) || !target_children || target_children === this) {
@@ -313,15 +386,21 @@ class IElement {
 
     // 设置属性的setter和getter
     SetAttributeSetterGetter(key, setter, getter) {
-        Object.defineProperty(this.GetAttributes(), key, {
-            set: setter,
-            get: getter,
-            configurable: true,
+        const keys = GetAliasSet(key);
+        keys.forEach((key) => {
+            Object.defineProperty(this.GetAttributes(), key, {
+                set: setter,
+                get: getter,
+                configurable: true,
+            });
         });
     }
 
     Refresh() {
-        this.GetWindow().Refresh(this.m_viewport_x, this.m_viewport_y, this.m_viewport_width, this.m_viewport_height);
+        const window = this.GetWindow();
+        if (window) {
+            window.Refresh(this.m_viewport_x, this.m_viewport_y, this.m_viewport_width, this.m_viewport_height);
+        }
     }
 
     Render(painter) {
@@ -464,6 +543,27 @@ class IElement {
         this.SetLayoutChanged(true);
     }
 
+    MarkLayoutChanged() {
+        let element = this;
+        let parent = element.GetParent();
+
+        while (!element.IsLayoutChanged()) {
+            element.SetLayoutChanged(true);
+
+            // 如果父元素不存在或元素为定位元素则直接刷新元表和布局
+            // 否则需要判定元素是否为固定宽高元素， 这样更新布局不会影响兄弟元素的布局。
+            if (!parent || element.IsFixedPosition() || (element.GetStyleHeight() == this.GetHeight() && element.GetStyleWidth() == this.GetWidth())) {
+                element.SetLocalWidth(-1);
+                element.SetLocalHeight(-1);
+                element.Refresh();
+                break;
+            }
+
+            element = parent;
+            parent = element.GetParent();
+        }
+    }
+
     GetLayoutWidth() {
         const local_width = this.GetLocalWidth();
         if (local_width > 0) return local_width;
@@ -506,7 +606,6 @@ class IElement {
         const childrens = this.GetChildrens();
         for (let i = 0; i < childrens.length; i++) {
             const children = childrens[i];
-            const children_styles = children.GetStyles();
             if (children.IsVisible()) {
                 children.SetLocalX(-1);
                 children.SetLocalY(-1);
@@ -526,7 +625,6 @@ class IElement {
             }
             children.UpdateLayout();
             const input_item = new IBoxLayoutInputItem();
-            input_item.m_right_float = children_styles && children_styles["float"] === "right";
             input_item.m_inline_block = children.IsInlineDisplay();
             input_item.m_width = children.GetLocalWidth();
             input_item.m_height = children.GetLocalHeight();
@@ -564,12 +662,6 @@ class IElement {
         this.SetLocalWidth(layout_width);
         this.SetLocalHeight(layout_height < 0 ? 0 : layout_height);
 
-        const styles = this.GetStyles() || {};
-        const flex_direction = styles["flex-direction"];
-        const flex_wrap = styles["flex-wrap"];
-        const justify_content = styles["justify-content"];
-        const align_items = styles["align-items"];
-        const align_content = styles["align-content"];
         const layout = new IFlexLayout();
         let local_max_content_width = this.GetLocalMaxContentWidth();
         let local_max_content_height = this.GetLocalMaxContentHeight();
@@ -577,21 +669,18 @@ class IElement {
         local_max_content_height = local_max_content_height < 0 ? 0 : local_max_content_height;
         layout.m_width = local_max_content_width;
         layout.m_height = local_max_content_height;
-        layout.m_flex_direction = flex_direction ? flex_direction.GetStringValue("row") : "row";
-        layout.m_flex_wrap = flex_wrap ? flex_wrap.GetStringValue("nowrap") : "nowrap";
-        layout.m_justify_content = justify_content ? justify_content.GetStringValue("flex-start") : "flex-start";
-        layout.m_align_items = align_items ? align_items.GetStringValue("flex-start") : "flex-start";
-        layout.m_align_content = align_content ? align_content.GetStringValue("flex-start") : "flex-start";
+        layout.m_flex_direction = this.m_style_flex_direction || layout.m_flex_direction;
+        layout.m_flex_wrap = this.m_style_flex_grow || layout.m_flex_wrap;
+        layout.m_justify_content = this.m_style_justify_content || layout.m_justify_content;
+        layout.m_align_items = this.m_style_align_items || layout.m_align_items;
+        layout.m_align_content = this.m_align_content || layout.m_align_content;
+        layout.m_row_gap = this.m_style_row_gap || layout.m_row_gap;
+        layout.m_column_gap = this.m_style_column_gap || layout.m_column_gap;
 
         const input_items = [];
         const childrens = this.GetChildrens();
         for (let i = 0; i < childrens.length; i++) {
             const children = childrens[i];
-            const children_styles = children.GetStyles() || {};
-            const align_self = children_styles["align-self"];
-            const flex_grow = children_styles["flex-grow"];
-            const flex_shrink = children_styles["flex-shrink"];
-            const order = children_styles["order"];
             if (children.IsVisible()) {
                 children.SetLocalX(-1);
                 children.SetLocalY(-1);
@@ -615,10 +704,10 @@ class IElement {
             input_item.m_margin_bottom = children.GetMarginBottom();
             input_item.m_margin_left = children.GetMarginLeft();
             input_item.m_margin_right = children.GetMarginRight();
-            input_item.m_align_self = align_self ? align_self.GetStringValue("none") : "none";
-            input_item.m_flex_grow = flex_grow ? flex_grow.GetIntegerValue(0) : 0;
-            input_item.m_flex_shrink = flex_shrink ? flex_shrink.GetIntegerValue(0) : 0;
-            input_item.m_order = order ? order.GetIntegerValue(0) : 0;
+            input_item.m_align_self = children.m_style_align_self || input_item.m_align_self;
+            input_item.m_flex_grow = children.m_style_flex_grow || input_item.m_flex_grow;
+            input_item.m_flex_shrink = children.m_style_flex_shrink || input_item.m_flex_shrink;
+            input_item.m_order = children.m_style_order || i;
             input_item.m_userdata = children;
             if (input_item.m_flex_grow == 0 && input_item.m_flex_shrink == 0 && input_item.m_align_self != "stretch") {
                 children.UpdateLayout();
@@ -893,6 +982,51 @@ class IElement {
             const display_value = display.GetStringValue("block");
             this.SetStyleDisplay(display_value);
         }
+
+        const flex_direction = styles["flex-direction"];
+        if (flex_direction) {
+            this.m_style_flex_direction = flex_direction.GetStringValue(this.m_style_flex_direction);
+        }
+        const flex_wrap = styles["flex-wrap"];
+        if (flex_wrap) {
+            this.m_style_flex_wrap = flex_wrap.GetStringValue(this.m_style_flex_wrap);
+        }
+        const justify_content = styles["justify-content"];
+        if (justify_content) {
+            this.m_style_justify_content = justify_content.GetStringValue(this.m_style_justify_content);
+        }
+        const align_items = styles["align-items"];
+        if (align_items) {
+            this.m_style_align_items = align_items.GetStringValue(this.m_style_align_items);
+        }
+        const align_content = styles["align-content"];
+        if (align_content) {
+            this.m_style_align_content = align_content.GetStringValue(this.m_style_align_content);
+        }
+        const row_gap = styles["row-gap"];
+        if (row_gap) {
+            this.m_style_row_gap = row_gap.GetPixelValue(this.m_style_row_gap);
+        }
+        const column_gap = styles["column-gap"];
+        if (column_gap) {
+            this.m_style_column_gap = column_gap.GetPixelValue(this.m_style_column_gap);
+        }
+        const order = styles["order"];
+        if (order) {
+            this.m_style_order = order.GetNumberValue(this.m_style_order);
+        }
+        const flex_grow = styles["flex-grow"];
+        if (flex_grow) {
+            this.m_style_flex_grow = flex_grow.GetNumberValue(this.m_style_flex_grow);
+        }
+        const flex_shrink = styles["flex-shrink"];
+        if (flex_shrink) {
+            this.m_style_flex_shrink = flex_shrink.GetNumberValue(this.m_style_flex_shrink);
+        }
+        const align_self = styles["align-self"];
+        if (align_self) {
+            this.m_style_align_self = align_self.GetStringValue(this.m_style_align_self);
+        }
     }
 
     // 应用布局样式
@@ -1017,6 +1151,107 @@ class IElement {
         this.SetStyleWidth(style_width);
         this.SetStyleHeight(style_height);
     }
+
+    AddEventListener(event_name, event_listener, capture) {
+        event_name = event_name + (capture ? "_capture" : "_bubble");
+        this.m_event_listeners = this.m_event_listeners[event_name] || {};
+        this.m_event_listeners[event_name] = this.m_event_listeners[event_name] || [];
+        this.m_event_listeners[event_name].push(event_listener);
+    }
+
+    RemoveEventListener(event_name, event_listener) {
+        event_name = event_name + (capture ? "_capture" : "_bubble");
+        this.m_event_listeners = this.m_event_listeners[event_name] || {};
+        this.m_event_listeners[event_name] = this.m_event_listeners[event_name] || [];
+        const index = this.m_event_listeners[event_name].indexOf(event_listener);
+        if (index >= 0) {
+            this.m_event_listeners[event_name].splice(index, 1);
+        }
+    }
+
+    DispatchEvent(event, capture) {
+        const event_name = event.GetName() + (capture ? "_capture" : "_bubble");
+        const event_listeners = this.m_event_listeners[event_name] || [];
+        for (let i = 0; i < event_listeners.length; i++) {
+            const event_listener = event_listeners[i];
+            if (typeof event_listener === "function") {
+                event_listener(event);
+            } else {
+                if (typeof event_listener === "object" && typeof event_listener.handleEvent === "function") {
+                    event_listener.handleEvent(event);
+                }
+            }
+        }
+    }
 }
 
-export { IElement };
+export class IFlexLayoutElement extends IElement {
+    constructor() {
+        super();
+        this.SetTagName("IFlexLayoutElement");
+    }
+
+    SetStyleFlexDirection(style_flex_direction) {
+        if (this.m_style_flex_direction === style_flex_direction) {
+            return;
+        }
+        this.m_style_flex_direction = style_flex_direction;
+        this.MarkLayoutChanged();
+    }
+
+    SetStyleFlexWrap(style_flex_wrap) {
+        if (this.m_style_flex_wrap === style_flex_wrap) {
+            return;
+        }
+        this.m_style_flex_wrap = style_flex_wrap;
+        this.MarkLayoutChanged();
+    }
+
+    SetStyleJustifyContent(style_justify_content) {
+        if (this.m_style_justify_content === style_justify_content) {
+            return;
+        }
+        this.m_style_justify_content = style_justify_content;
+        this.MarkLayoutChanged();
+    }
+
+    SetStyleAlignItems(style_align_items) {
+        if (this.m_style_align_items === style_align_items) {
+            return;
+        }
+        this.m_style_align_items = style_align_items;
+        this.MarkLayoutChanged();
+    }
+
+    SetStyleAlignContent(style_align_content) {
+        if (this.m_style_align_content === style_align_content) {
+            return;
+        }
+        this.m_style_align_content = style_align_content;
+        this.MarkLayoutChanged();
+    }
+
+    SetStyleRowGap(style_row_gap) {
+        if (this.m_style_row_gap === style_row_gap) {
+            return;
+        }
+        this.m_style_row_gap = style_row_gap;
+        this.MarkLayoutChanged();
+    }
+
+    SetStyleColumnGap(style_column_gap) {
+        if (this.m_style_column_gap === style_column_gap) {
+            return;
+        }
+        this.m_style_column_gap = style_column_gap;
+        this.MarkLayoutChanged();
+    }
+
+    UpdateLayout() {
+        // 强制使用弹性布局
+        if (!this.IsFlexDisplay()) {
+            this.SetStyleDisplay("flex");
+        }
+        super.UpdateLayout();
+    }
+}

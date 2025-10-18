@@ -1,3 +1,25 @@
 <template>
-    <text style="color: red; background-color: aqua; font-size: 30px;">hello world</text>
+    <text :style="style">{{ text }}</text>
 </template>
+
+<script> 
+export default {
+    data() {
+        return {
+            text: 'hello world 111',
+            style: {
+                fontSize: 20
+            }
+        }
+    },
+    mounted() {
+        setTimeout(() => {
+            this.text = 'hello world 222';
+            this.style = {
+                fontSize: 30
+            }
+        }, 2000);
+        console.log('mounted');
+    }
+}
+</script>
