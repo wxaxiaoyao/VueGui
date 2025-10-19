@@ -21,18 +21,19 @@ export const MOUSE_BUTTON = {
     MIDDLE: MOUSE_BUTTON_MIDDLE,
     NONE: MOUSE_BUTTON_NONE
 }
-
+// 事件: 是指用户与界面交互时触发的动作, 如鼠标点击， 键盘输入等。
+// 流程： 用户操作 -> 获取事件元素链 -> 事件对象创建 -> 事件分发(捕获与冒泡) -> 事件处理函数执行
 export class IEvent {
     constructor() {
         this.m_type = IEventTypeNone;
         this.m_name = "none";
         this.m_timestamp = 0;
-        this.m_stop_propapation = false;
-        this.m_prevent_default = false;
-        this.m_stop_capture = false;
-        this.m_stop_bubble = false;
-        this.m_target_element = null;
-        this.m_event_elements = [];
+        this.m_stop_propagation = false; // 停止传播 中断事件后续处理
+        this.m_prevent_default = false;  // 阻止默认行为
+        this.m_stop_capture = false;     // 停止捕获
+        this.m_stop_bubble = false;      // 停止冒泡
+        this.m_target_element = null;    // 目标事件元素
+        this.m_event_elements = [];      // 事件元素链
     }
     SetType(type) { this.m_type = type; }
     GetType() { return this.m_type; }
@@ -59,9 +60,9 @@ export class IEvent {
     StopBubble() { this.m_stop_bubble = true; }
     EnableBubble() { this.m_stop_bubble = false; }
     // 停止传播
-    IsStopPropapation() { return this.m_stop_propapation; }
-    StopPropapation() { this.m_stop_propapation = true; }
-    EnablePropapation() { this.m_stop_propapation = false; }
+    IsStopPropagation() { return this.m_stop_propagation; }
+    StopPropagation() { this.m_stop_propagation = true; }
+    EnablePropagation() { this.m_stop_propagation = false; }
     // 阻止默认行为
     IsPreventDefault() { return this.m_prevent_default; }
     PreventDefault() { this.m_prevent_default = true; }

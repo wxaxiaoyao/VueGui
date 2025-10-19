@@ -1,25 +1,20 @@
 <template>
-    <text :style="style">{{ text }}</text>
+    <button @click="OnClick">{{ "点击次数 : " + clicked_count }}</button>
 </template>
 
 <script> 
 export default {
     data() {
         return {
-            text: 'hello world 111',
-            style: {
-                fontSize: 20
-            }
+            clicked_count: 0
         }
     },
-    mounted() {
-        setTimeout(() => {
-            this.text = 'hello world 222';
-            this.style = {
-                fontSize: 30
-            }
-        }, 2000);
-        console.log('mounted');
+
+    methods: {
+        OnClick(event) {
+            console.log(event)
+            this.clicked_count++;
+        }
     }
 }
 </script>

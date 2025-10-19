@@ -107,7 +107,7 @@ class IWindow {
         const bubble_event_name = event_name + "Bubble";
         for (let i = 0; i < event_elements.length; i++) {
             const event_element = event_elements[i];
-            if (event.IsStopPropapation()) {
+            if (event.IsStopPropagation()) {
                 return;
             }
             if (event.IsStopCapture()) {
@@ -119,7 +119,7 @@ class IWindow {
             }
             event_element.DispatchEvent(event, true);
         }
-        if (event.IsStopPropapation()) {
+        if (event.IsStopPropagation()) {
             return;
         }
         const event_function = target_element[event_name];
@@ -128,7 +128,7 @@ class IWindow {
         }
         for (let i = event_elements.length - 1; i >= 0; i--) {
             const event_element = event_elements[i];
-            if (event.IsStopPropapation()) {
+            if (event.IsStopPropagation()) {
                 return;
             }
             if (event.IsStopBubble()) {
@@ -174,7 +174,7 @@ class IWindow {
         event.SetMouseDownTimeStamp(this.m_mouse_down_timestamp);
         const element = this.GetElementByXY(x, y, event);
         event.SetTargetElement(element);
-        this.OnCaptureBubbleEvent("OnMouseUp", event);
+        this.OnCaptureBubbleEvent("OnMouseMove", event);
     }
 
     OnMouseUp(x, y, button) {
