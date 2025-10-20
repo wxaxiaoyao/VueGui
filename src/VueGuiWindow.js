@@ -12,7 +12,11 @@ import IconFontTTF from "./font/iconfont.ttf";
 class TextNode {
     constructor(text) {
         this.m_text = text;
+        this.m_parent = null;
     }
+
+    SetParent(parent) { this.m_parent = parent; }
+    GetParent() { return this.m_parent; }
 }
 
 class IComment extends IElement {
@@ -70,6 +74,7 @@ class VueGuiWindow extends CanvasWindow {
             insert: (child, parent, anchor) => {
                 if (child instanceof TextNode) {
                     parent.SetText(child.text);
+                    child.SetParent(parent);
                 } else {
                     parent.InsertChildren(child, anchor || null);
                 }
@@ -115,7 +120,7 @@ class VueGuiWindow extends CanvasWindow {
             },
 
             parentNode: node => {
-                return node.GetParent();
+                return node ? node.GetParent() : null;
             },
 
             nextSibling: node => {

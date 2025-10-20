@@ -16,22 +16,25 @@ class IRoot extends IElement {
         const window_height = this.GetWindowHeight();
 
         this.SetLayoutChanged(false);
+        this.SetPositionChanged(true);
         this.SetLocalX(0);
         this.SetLocalY(0);
         this.SetLocalWidth(window_width);
         this.SetLocalHeight(window_height);
 
-        const childrens = this.GetChildrens();
-        for (let i = 0; i < childrens.length; i++) {
-            const children = childrens[i];
-            if (children.IsVisible()) {
-                children.SetLocalX(-1);
-                children.SetLocalY(-1);
-                children.SetLocalWidth(-1);
-                children.SetLocalHeight(-1);
-                children.UpdateLayout();
-            }
-        }
+        this.UpdateBoxLayout();
+
+        // const childrens = this.GetChildrens();
+        // for (let i = 0; i < childrens.length; i++) {
+        //     const children = childrens[i];
+        //     if (children.IsVisible()) {
+        //         children.SetLocalX(-1);
+        //         children.SetLocalY(-1);
+        //         children.SetLocalWidth(-1);
+        //         children.SetLocalHeight(-1);
+        //         children.UpdateLayout();
+        //     }
+        // }
     }
 
     UpdatePosition() {

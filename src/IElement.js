@@ -1,25 +1,12 @@
 
 import { DefaultSelectorStyle, InlineSelectorStyle, IStyleItem } from "./IStyle.js";
 import { IFixedLayout, IFixedLayoutInputItem, IBoxLayout, IBoxLayoutInputItem, IFlexLayout, IFlexLayoutInputItem } from "./ILayout.js";
-import { GetAliasSet } from "./IUtil.js";
+import { IElementEvent } from "./IElementEvent.js";
 
-export class IElement {
+export class IElement extends IElementEvent {
     constructor() {
-        this.m_tagname = "Element";
-        this.m_viewport_x = 0;
-        this.m_viewport_y = 0;
-        this.m_viewport_width = 0;
-        this.m_viewport_height = 0;
-        this.m_content_viewport_x = 0;
-        this.m_content_viewport_y = 0;
-        this.m_content_viewport_width = 0;
-        this.m_content_viewport_height = 0;
-        this.m_x = 0;
-        this.m_y = 0;
-        this.m_width = 0;
-        this.m_height = 0;
-        this.m_scroll_x = 0;
-        this.m_scroll_y = 0;
+        super();
+
         this.m_local_x = 0;
         this.m_local_y = 0;
         this.m_local_width = -1;
@@ -28,49 +15,20 @@ export class IElement {
         this.m_local_content_height = 0;
         this.m_style_width = -1;
         this.m_style_height = -1;
-        this.m_padding_left = 0;
-        this.m_padding_top = 0;
-        this.m_padding_right = 0;
-        this.m_padding_bottom = 0;
-        this.m_margin_left = 0;
-        this.m_margin_top = 0;
-        this.m_margin_right = 0;
-        this.m_margin_bottom = 0;
         this.m_zindex = 0;
         this.m_top = null;
         this.m_right = null;
         this.m_bottom = null;
         this.m_left = null;
-        this.m_border_radius = 0;
-        this.m_border_left_width = 0;
-        this.m_border_top_width = 0;
-        this.m_border_right_width = 0;
-        this.m_border_bottom_width = 0;
-        this.m_border_left_color = 'black';
-        this.m_border_top_color = 'black';
-        this.m_border_right_color = 'black';
-        this.m_border_bottom_color = 'black';
         this.m_background_color = 'transparent';
         this.m_font_color = 'black';
         this.m_font_size = 16;
         this.m_font_family = 'Arial';
         this.m_line_height = 1.5; // 行高 em
-        this.m_position_ancestor = null;
-        this.m_position_descendants = [];
-        this.m_window = null;
-        this.m_root = null;
-        this.m_position_ancestor = null;
-        this.m_parent = null;
-        this.m_event_listeners = {};
-        this.m_childrens = [];
-        this.m_attributes = {};
+
         this.m_styles = {};
         this.m_support_style = true;
-        this.m_children_changed = false;
-        this.m_attribute_changed = false;
-        this.m_style_changed = false;
-        this.m_layout_changed = true;
-        this.m_position_changed = true;
+
         this.m_visible = true;
         this.m_horizontal_scroll = false;
         this.m_vertical_scroll = false;
@@ -103,36 +61,8 @@ export class IElement {
         });
     }
 
-    SetWindow(window) { this.m_window = window; }
-    GetWindow() { return this.m_window; }
-    SetRoot(root) { this.m_root = root; }
-    GetRoot() { return this.m_root; }
-    GetWindowWidth() { return this.m_window.GetWindowWidth(); }
-    GetWindowHeight() { return this.m_window.GetWindowHeight(); }
-    SetChildrenChanged(changed) { this.m_children_changed = changed; }
-    SetAttributeChanged(changed) { this.m_attribute_changed = changed; }
-    SetStyleChanged(changed) { this.m_style_changed = changed; }
-    SetLayoutChanged(changed) { this.m_layout_changed = changed; }
-    SetPositionChanged(changed) { this.m_position_changed = changed; }
-    IsChildrenChanged() { return this.m_children_changed; }
-    IsAttributeChanged() { return this.m_attribute_changed; }
-    IsStyleChanged() { return this.m_style_changed; }
-    IsLayoutChanged() { return this.m_layout_changed; }
-    IsPositionChanged() { return this.m_position_changed; }
-    GetPositionAncestor() { return this.m_position_ancestor; }
-    GetPositionDescendants() { return this.m_position_descendants; }
-    GetChildrens() { return this.m_childrens; }
-    GetAttributes() { return this.m_attributes; }
     GetStyles() { return this.m_styles; }
     SetSupportStyle(support_style) { this.m_m_support_style = support_style; }
-    SetParent(parent) { this.m_parent = parent; }
-    GetParent() { return this.m_parent; }
-    SetTagName(tagname) { this.m_tagname = tagname; }
-    GetTagName() { return this.m_tagname; }
-    SetVisible(visible) { this.m_visible = visible; }
-    IsVisible() { return this.m_visible; }
-    SetDragging(dragging) { this.m_dragging = dragging; }
-    IsDragging() { return this.m_dragging; }
     SetHorizontalScroll(horizontal_scroll) { this.m_horizontal_scroll = horizontal_scroll; }
     IsHorizontalScroll() { return this.m_horizontal_scroll; }
     SetVerticalScroll(vertical_scroll) { this.m_vertical_scroll = vertical_scroll; }
@@ -145,14 +75,6 @@ export class IElement {
     IsFlexDisplay() { return this.m_style_display === "flex" || this.m_style_display === "inline-flex"; }
 
     // 布局
-    SetX(x) { this.m_x = x; }
-    SetY(y) { this.m_y = y; }
-    SetWidth(width) { this.m_width = width; }
-    SetHeight(height) { this.m_height = height; }
-    GetX() { return this.m_x; }
-    GetY() { return this.m_y; }
-    GetWidth() { return this.m_width; }
-    GetHeight() { return this.m_height; }
     GetContentX() { return this.m_x + this.m_padding_left + this.m_border_left_width; }
     GetContentY() { return this.m_y + this.m_padding_top + this.m_border_top_width; }
     SetLocalX(x) { this.m_local_x = x; }
@@ -175,65 +97,9 @@ export class IElement {
     GetLocalMaxContentHeight() { return this.m_local_height - this.m_padding_top - this.m_padding_bottom - this.m_border_top_width - this.m_border_bottom_width; }
     GetMaxContentWidth() { return this.m_width - this.m_padding_left - this.m_padding_right - this.m_border_left_width - this.m_border_right_width; }
     GetMaxContentHeight() { return this.m_height - this.m_padding_top - this.m_padding_bottom - this.m_border_top_width - this.m_border_bottom_width; }
-    GetScrollX() { return this.m_scroll_x; }
-    GetScrollY() { return this.m_scroll_y; }
-    SetScrollX(x) { this.m_scroll_x = x; }
-    SetScrollY(y) { this.m_scroll_y = y; }
     GetMaxScrollX() { return this.m_local_content_width - this.GetLocalMaxContentWidth(); }
     GetMaxScrollY() { return this.m_local_content_height - this.GetLocalMaxContentHeight(); }
-    // 视口
-    SetViewPortX(x) { this.m_viewport_x = x; }
-    SetViewPortY(y) { this.m_viewport_y = y; }
-    SetViewPortWidth(width) { this.m_viewport_width = width; }
-    SetViewPortHeight(height) { this.m_viewport_height = height; }
-    GetViewPortX() { return this.m_viewport_x; }
-    GetViewPortY() { return this.m_viewport_y; }
-    GetViewPortWidth() { return this.m_viewport_width; }
-    GetViewPortHeight() { return this.m_viewport_height; }
-    SetContentViewPortX(x) { this.m_content_viewport_x = x; }
-    SetContentViewPortY(y) { this.m_content_viewport_y = y; }
-    SetContentViewPortWidth(width) { this.m_content_viewport_width = width; }
-    SetContentViewPortHeight(height) { this.m_content_viewport_height = height; }
-    GetContentViewPortX() { return this.m_content_viewport_x; }
-    GetContentViewPortY() { return this.m_content_viewport_y; }
-    GetContentViewPortWidth() { return this.m_content_viewport_width; }
-    GetContentViewPortHeight() { return this.m_content_viewport_height; }
 
-    // 边框 填充 边距
-    GetBorderLeftWidth() { return this.m_border_left_width; }
-    GetBorderTopWidth() { return this.m_border_top_width; }
-    GetBorderRightWidth() { return this.m_border_right_width; }
-    GetBorderBottomWidth() { return this.m_border_bottom_width; }
-    SetBorderLeftWidth(width) { this.m_border_left_width = width; }
-    SetBorderTopWidth(width) { this.m_border_top_width = width; }
-    SetBorderRightWidth(width) { this.m_border_right_width = width; }
-    SetBorderBottomWidth(width) { this.m_border_bottom_width = width; }
-    GetBorderLeftColor() { return this.m_border_left_color; }
-    GetBorderTopColor() { return this.m_border_top_color; }
-    GetBorderRightColor() { return this.m_border_right_color; }
-    GetBorderBottomColor() { return this.m_border_bottom_color; }
-    SetBorderLeftColor(color) { this.m_border_left_color = color; }
-    SetBorderTopColor(color) { this.m_border_top_color = color; }
-    SetBorderRightColor(color) { this.m_border_right_color = color; }
-    SetBorderBottomColor(color) { this.m_border_bottom_color = color; }
-    SetPaddingLeft(padding) { this.m_padding_left = padding; }
-    SetPaddingTop(padding) { this.m_padding_top = padding; }
-    SetPaddingRight(padding) { this.m_padding_right = padding; }
-    SetPaddingBottom(padding) { this.m_padding_bottom = padding; }
-    GetPaddingLeft() { return this.m_padding_left; }
-    GetPaddingTop() { return this.m_padding_top; }
-    GetPaddingRight() { return this.m_padding_right; }
-    GetPaddingBottom() { return this.m_padding_bottom; }
-    SetMarginLeft(margin) { this.m_margin_left = margin; }
-    SetMarginTop(margin) { this.m_margin_top = margin; }
-    SetMarginRight(margin) { this.m_margin_right = margin; }
-    SetMarginBottom(margin) { this.m_margin_bottom = margin; }
-    GetMarginLeft() { return this.m_margin_left; }
-    GetMarginTop() { return this.m_margin_top; }
-    GetMarginRight() { return this.m_margin_right; }
-    GetMarginBottom() { return this.m_margin_bottom; }
-    SetBorderRadius(radius) { this.m_border_radius = radius; }
-    GetBorderRadius() { return this.m_border_radius; }
     // 辅助布局
     GetSpaceWidth() { return this.m_local_width + this.m_margin_left + this.m_margin_right; }
     GetSpaceHeight() { return this.m_local_height + this.m_margin_top + this.m_margin_bottom; }
@@ -270,213 +136,11 @@ export class IElement {
     // 文本
     SetText(text) { this.m_text = text; }
     GetText() { return this.m_text; }
-
-    // 边框
-    SetBorder(width, style, color) {
-        if (!color) {
-            color = color || style;
-            style = "solid";
-        }
-        width = width < 0 ? 0 : width;
-        this.m_border_top_width = width;
-        this.m_border_top_color = color;
-        this.m_border_right_width = width;
-        this.m_border_right_color = color;
-        this.m_border_bottom_width = width;
-        this.m_border_bottom_color = color;
-        this.m_border_left_width = width;
-        this.m_border_left_color = color;
-    }
-
-    // 填充 top_right_bottom_left  top_bottom_left_right  top_right_bottom_left_right
-    SetPadding(padding_top, padding_right, padding_bottom, padding_left) {
-        padding_right = padding_right || padding_top;
-        padding_bottom = padding_bottom || padding_top;
-        padding_left = padding_left || padding_right;
-        this.m_padding_top = padding_top < 0 ? 0 : padding_top;
-        this.m_padding_right = padding_right < 0 ? 0 : padding_right;
-        this.m_padding_bottom = padding_bottom < 0 ? 0 : padding_bottom;
-        this.m_padding_left = padding_left < 0 ? 0 : padding_left;
-    }
-
-    // 间距 top_right_bottom_left  top_bottom_left_right  top_right_bottom_left_right
-    SetMargin(margin_top, margin_right, margin_bottom, margin_left) {
-        margin_right = margin_right || margin_top;
-        margin_bottom = margin_bottom || margin_top;
-        margin_left = margin_left || margin_right;
-        this.m_margin_top = margin_top < 0 ? 0 : margin_top;
-        this.m_margin_right = margin_right < 0 ? 0 : margin_right;
-        this.m_margin_bottom = margin_bottom < 0 ? 0 : margin_bottom;
-        this.m_margin_left = margin_left < 0 ? 0 : margin_left;
-    }
-
-    GetElementByXY(x, y, e) {
-        const viewport_x = this.GetViewPortX();
-        const viewport_y = this.GetViewPortY();
-        const viewport_width = this.GetViewPortWidth();
-        const viewport_height = this.GetViewPortHeight();
-        if (x < viewport_x || x >= (viewport_x + viewport_width) || y < viewport_y || y >= (viewport_y + viewport_height)) return;
-        e.PushEventElement(this);
-        const childrens = this.GetChildrens();
-        for (let i = childrens.length - 1; i >= 0; i--) {
-            const children = childrens[i];
-            if (!children.IsVisible()) {
-                continue;
-            }
-            const element = children.GetElementByXY(x, y, e);
-            if (element) return element;
-        }
-        return this;
-    }
-
-    // 插入子元素
-    InsertChildren(target_children, anchor_children = null) {
-        if (this.m_childrens.includes(target_children) || !target_children || target_children === this) {
-            return false;
-        }
-        if (anchor_children === null) {
-            this.m_childrens.push(target_children);
-        } else {
-            const index = this.m_childrens.indexOf(anchor_children);
-            if (index !== -1) {
-                this.m_childrens.splice(index, 0, target_children);
-            } else {
-                this.m_childrens.push(target_children);
-            }
-        }
-        target_children.m_parent = this;
-        this.m_children_changed = true;
-        this.Refresh();
-        return true;
-    }
-
-    // 删除子元素
-    DeleteChildren(target_children) {
-        const index = this.m_childrens.indexOf(target_children);
-        if (index !== -1) {
-            this.m_childrens.splice(index, 1);
-            this.m_children_changed = true;
-            this.Refresh();
-            return true;
-        }
-        return false;
-    }
-
-    // 插入子属性
-    InsertAttribute(key, value) {
-        if (this.m_attributes[key] === value) {
-            return false;
-        }
-        this.m_attribute_changed = true;
-        this.m_attributes[key] = value;
-        this.Refresh();
-        return true;
-    }
-
-    // 删除子属性
-    DeleteAttribute(key) {
-        if (this.m_attributes[key] === undefined) {
-            return false;
-        }
-        this.m_attributes[key] = undefined;
-        this.m_attribute_changed = true;
-        this.Refresh();
-        return true;
-    }
-
-    // 设置属性的setter和getter
-    SetAttributeSetterGetter(key, setter, getter) {
-        const keys = GetAliasSet(key);
-        keys.forEach((key) => {
-            Object.defineProperty(this.GetAttributes(), key, {
-                set: setter,
-                get: getter,
-                configurable: true,
-            });
-        });
-    }
-
     Refresh() {
         const window = this.GetWindow();
         if (window) {
             window.Refresh(this.m_viewport_x, this.m_viewport_y, this.m_viewport_width, this.m_viewport_height);
         }
-    }
-
-    Render(painter) {
-        if (this.m_children_changed) this.UpdateChildren();
-        if (this.m_attribute_changed) this.UpdateAttribute();
-        if (this.m_style_changed) this.UpdateStyle();
-        if (this.m_layout_changed) this.UpdateLayout();
-        if (this.m_position_changed) this.UpdatePosition();
-
-        if (this.m_viewport_width <= 0 || this.m_viewport_height <= 0 || !this.m_visible) return;
-        painter.Save();
-        painter.Clip(this.m_viewport_x, this.m_viewport_y, this.m_viewport_width, this.m_viewport_height);
-        this.OnRenderBackground(painter);
-        this.OnRenderBorder(painter);
-        this.OnRenderContent(painter);
-        this.OnRenderChildren(painter);
-        painter.Restore();
-    }
-
-    OnRenderBackground(painter) {
-        if (!this.m_background_color || this.m_background_color === "none") return;
-
-        if (this.m_border_radius && this.m_border_radius > 0) {
-            painter.FillRoundedRectangle(this.m_x, this.m_y, this.m_width, this.m_height, this.m_border_radius, this.m_background_color);
-        } else {
-            painter.FillRectangle(this.m_x, this.m_y, this.m_width, this.m_height, this.m_background_color);
-        }
-    }
-
-    OnRenderBorder(painter) {
-        if (this.m_border_left_width && this.m_border_left_width > 0) {
-            painter.FillRectangle(this.m_x, this.m_y, this.m_border_left_width, this.m_height, this.m_border_left_color);
-        }
-        if (this.m_border_top_width && this.m_border_top_width > 0) {
-            painter.FillRectangle(this.m_x, this.m_y, this.m_width, this.m_border_top_width, this.m_border_top_color);
-        }
-        if (this.m_border_right_width && this.m_border_right_width > 0) {
-            painter.FillRectangle(this.m_x + this.m_width - this.m_border_right_width, this.m_y, this.m_border_right_width, this.m_height, this.m_border_right_color);
-        }
-        if (this.m_border_bottom_width && this.m_border_bottom_width > 0) {
-            painter.FillRectangle(this.m_x, this.m_y + this.m_height - this.m_border_bottom_width, this.m_width, this.m_border_bottom_width, this.m_border_bottom_color);
-        }
-    }
-
-    OnRenderContent(painter) {
-        // 渲染内容
-    }
-
-    OnRenderChildren(painter) {
-        for (const children of this.m_childrens) {
-            children.Render(painter);
-        }
-    }
-
-    UpdateChildren() {
-        this.m_children_changed = false;
-    }
-
-    GetAttributeBooleanValue(attribute_value) {
-        return attribute_value === "true" || attribute_value === true || attribute_value === "" || attribute_value === "yes" || attribute_value === "on";
-    }
-
-    GetAttributeIntegerValue(attribute_value) {
-        return parseInt(attribute_value);
-    }
-
-    GetAttributeNumberValue(attribute_value) {
-        return parseFloat(attribute_value);
-    }
-
-    GetAttributeStringValue(attribute_value) {
-        return attribute_value;
-    }
-
-    UpdateAttribute() {
-        this.m_attribute_changed = false;
     }
 
     SetDefaultStyle(default_style) {
@@ -1152,37 +816,7 @@ export class IElement {
         this.SetStyleHeight(style_height);
     }
 
-    AddEventListener(event_name, event_listener, capture) {
-        event_name = event_name + (capture ? "_capture" : "_bubble");
-        this.m_event_listeners = this.m_event_listeners[event_name] || {};
-        this.m_event_listeners[event_name] = this.m_event_listeners[event_name] || [];
-        this.m_event_listeners[event_name].push(event_listener);
-    }
 
-    RemoveEventListener(event_name, event_listener) {
-        event_name = event_name + (capture ? "_capture" : "_bubble");
-        this.m_event_listeners = this.m_event_listeners[event_name] || {};
-        this.m_event_listeners[event_name] = this.m_event_listeners[event_name] || [];
-        const index = this.m_event_listeners[event_name].indexOf(event_listener);
-        if (index >= 0) {
-            this.m_event_listeners[event_name].splice(index, 1);
-        }
-    }
-
-    DispatchEvent(event, capture) {
-        const event_name = event.GetName() + (capture ? "_capture" : "_bubble");
-        const event_listeners = this.m_event_listeners[event_name] || [];
-        for (let i = 0; i < event_listeners.length; i++) {
-            const event_listener = event_listeners[i];
-            if (typeof event_listener === "function") {
-                event_listener(event);
-            } else {
-                if (typeof event_listener === "object" && typeof event_listener.handleEvent === "function") {
-                    event_listener.handleEvent(event);
-                }
-            }
-        }
-    }
 }
 
 export class IFlexLayoutElement extends IElement {

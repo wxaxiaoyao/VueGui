@@ -26,8 +26,24 @@ class IWindow {
     GetWindowHeight() { return this.m_window_height; }
     GetWindowPainter() { return this.m_window_painter; }
     GetRoot() { return this.m_root; }
+    GetTheme() { return this.m_theme; }
 
-    // virtual methods
+    // 鼠标事件根元素
+    SetMouseEventRootElement(element) { this.m_mouse_event_root_element = element; }
+    GetMouseEventRootElement() { return this.m_mouse_event_root_element; }
+    // 鼠标捕获
+    SetMouseCaptureElement(element) { this.m_mouse_capture_element = element; }
+    GetMouseCaptureElement() { return this.m_mouse_capture_element; }
+    // 鼠标按下
+    SetMouseDownElement(element) { this.m_mouse_down_element = element; }
+    GetMouseDownElement() { return this.m_mouse_down_element; }
+    // 键盘元素
+    SetKeyBoardElement(element) { this.m_keyboard_element = element; }
+    GetKeyBoardElement() { return this.m_keyboard_element; }
+    // 获取焦点元素
+    SetFocusElement(element) { this.m_focus_element = element; }
+    GetFocusElement() { return this.m_focus_element; }
+
     // 重绘需要刷新的区域
     Render() {
         const window_painter = this.GetWindowPainter();
@@ -175,6 +191,26 @@ class IWindow {
         const element = this.GetElementByXY(x, y, event);
         event.SetTargetElement(element);
         this.OnCaptureBubbleEvent("OnMouseMove", event);
+
+        const hover_elements = this.m_hover_elements || new Set();
+        const new_hover_elements = new Set();
+        const event_elements = event.GetEventElements();
+        for (let i = 0; i < event_elements.length; i++) {
+            const event_element = event_elements[i];
+            if (!hover_elements.has(event_element)) {
+                event_element.OnMouseEnter();
+                event_element.SetHover(true);
+            }
+            new_hover_elements.add(event_element);
+        }
+
+        hover_elements.forEach((hover_element) => {
+            if (!new_hover_elements.has(hover_element)) {
+                hover_element.OnMouseLeave();
+                hover_element.SetHover(false);
+            }
+        });
+        this.m_hover_elements = new_hover_elements;
     }
 
     OnMouseUp(x, y, button) {

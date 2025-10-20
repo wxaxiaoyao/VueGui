@@ -6,7 +6,15 @@ import App from "./app/test/App.vue";
 // 获取画布
 const canvas = document.getElementById('window');
 // 创建VueGuiWindow窗口
-const vue_gui_window = new VueGuiWindow(canvas, (createApp) => createApp(App));
+const vue_gui_window = new VueGuiWindow(canvas, (createApp) => {
+    const app = createApp(App);
+    // app.mixin({
+    //     beforeMount() {
+    //         console.log("Global Mixin - beforeMount");
+    //     }
+    // });
+    return app;
+});
 
 // 动画帧渲染
 const frame_request_callback = () => {

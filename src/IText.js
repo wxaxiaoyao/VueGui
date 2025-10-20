@@ -8,16 +8,49 @@ export class IText extends IFlexLayoutElement {
     constructor() {
         super();
         this.SetTagName("IText");
-        this.SetFontSize(16);
-        this.SetFontFamily("Arial");
-        this.SetLineHeight(1.5);
-        this.SetFontColor("black");
+        this.SetFontSize(this.GetThemeFontSize());
+        this.SetLineHeight(this.GetThemeLineHeight());
+        this.SetFontFamily(this.GetThemeFontFamily());
+        this.SetFontColor(this.GetThemeFontColor());
 
         this.SetAttributeSetterGetter("value", (value) => { this.SetText(value); });
         this.SetAttributeSetterGetter("align", (value) => { this.SetStyleJustifyContent(value); })
         this.SetAttributeSetterGetter("font-size", (value) => { this.SetFontSize(this.GetAttributeNumberValue(value)); });
         this.SetAttributeSetterGetter("font-family", (value) => { this.SetFontFamily(this.GetAttributeStringValue(value)); });
         this.SetAttributeSetterGetter("line-height", (value) => { this.SetLineHeight(this.GetAttributeNumberValue(value)); });
+
+        this.SetAttributeSetterGetter("type", (value) => {
+            if (value == "primary") {
+                this.SetFontColor(this.GetThemePrimaryColor());
+            }
+            else if (value == "success") {
+                this.SetFontColor(this.GetThemeSuccessColor());
+            }
+            else if (value == "warning") {
+                this.SetFontColor(this.GetThemeWarningColor());
+            }
+            else if (value == "danger") {
+                this.SetFontColor(this.GetThemeDangerColor());
+            }
+            else if (value == "info") {
+                this.SetFontColor(this.GetThemeInfoColor());
+            }
+            else {
+                this.SetFontColor(this.GetThemePrimaryTextColor());
+            }
+        });
+
+        this.SetAttributeSetterGetter("size", (value) => {
+            if (value == "large") {
+                this.SetFontSize(this.GetThemeLargeFontSize());
+            }
+            else if (value == "small") {
+                this.SetFontSize(this.GetThemeSmallFontSize());
+            }
+            else {
+                this.SetFontSize(this.GetThemeFontSize());
+            }
+        });
     }
 
     SetFontSize(font_size) {
