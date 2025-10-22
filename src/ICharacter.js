@@ -52,7 +52,7 @@ class ICharacter extends IElement {
         this.m_font_family = font_family;
         this.MarkLayoutChanged();
     }
-    
+
     SetLineHeight(line_height) {
         if (this.m_line_height === line_height) {
             return;
@@ -74,7 +74,7 @@ class ICharacter extends IElement {
         const style_width = this.GetStyleWidth();
         if (style_width >= 0) return style_width;
         // 获取测量宽
-        return this.m_character_width;
+        return this.m_character_width + this.GetPaddingBorderWidth();
     }
 
     GetLayoutHeight() {
@@ -85,11 +85,13 @@ class ICharacter extends IElement {
         if (style_height >= 0) return style_height;
         // 获取行高
         const line_height = this.GetLineHeight() * this.GetFontSize();
-        return line_height < 0 ? 0 : line_height;
+        return (line_height < 0 ? 0 : line_height) + this.GetPaddingBorderHeight();
     }
 
     UpdateLayout() {
         if (!this.IsLayoutChanged()) {
+            this.SetLocalWidth(this.m_cache_local_width);
+            this.SetLocalHeight(this.m_cache_local_height);
             return false;
         }
 
@@ -102,12 +104,19 @@ class ICharacter extends IElement {
 
         // 测量字符宽高
         const measure = this.GetWindow().GetWindowPainter().MeasureText(String.fromCodePoint(this.m_character), this.GetFont());
-        this.m_character_width = measure ? measure.width : 0;
-        this.m_character_height = measure ? (measure.fontBoundingBoxAscent + measure.fontBoundingBoxDescent) : 0;
+        if (!measure || (measure.actualBoundingBoxAscent - measure.actualBoundingBoxDescent) <= 0.001 || (measure.actualBoundingBoxRight - measure.actualBoundingBoxLeft) <= 0.001) {
+            this.m_character_width = 0;
+            this.m_character_height = 0;
+        } else {
+            this.m_character_width = measure ? measure.width : 0;
+            this.m_character_height = measure ? (measure.fontBoundingBoxAscent + measure.fontBoundingBoxDescent) : 0;
+        }
 
         // 直接设置宽高
         this.SetLocalWidth(this.GetLayoutWidth());
         this.SetLocalHeight(this.GetLayoutHeight());
+        this.m_cache_local_width = this.GetLocalWidth();
+        this.m_cache_local_height = this.GetLocalHeight();
     }
 
     OnRenderContent(painter) {
@@ -123,35 +132,39 @@ class ICharacter extends IElement {
     SetOnClickCallBack(onclick_callback) { this.m_onclick_callback = onclick_callback; }
     SetOnContextMenuCallBack(oncontextmenu_callback) { this.m_oncontextmenu_callback = oncontextmenu_callback; }
 
-    OnMouseDown(event) { 
+    OnMouseDown(event) {
         if (this.m_onmousedown_callback) {
             this.m_onmousedown_callback(event);
         }
     }
 
-    OnMouseMove(event) { 
+    OnMouseMove(event) {
         if (this.m_onmousemove_callback) {
             this.m_onmousemove_callback(event);
         }
     }
 
-    OnMouseUp(event) { 
+    OnMouseUp(event) {
         if (this.m_onmouseup_callback) {
             this.m_onmouseup_callback(event);
         }
     }
 
-    OnClick(event) { 
+    OnClick(event) {
         if (this.m_onclick_callback) {
             this.m_onclick_callback(event);
         }
     }
 
-    OnContextMenu(event) { 
+    OnContextMenu(event) {
         if (this.m_oncontextmenu_callback) {
             this.m_oncontextmenu_callback(event);
         }
     }
+}
+
+export function GetIconCharacterByIconName(icon_name) { 
+    return icon_names.get(icon_name) || 0;
 }
 
 class Character extends ICharacter {
@@ -166,7 +179,16 @@ class Icon extends ICharacter {
         super();
         this.SetTagName("Icon");
         this.SetFontFamily("iconfont");
-        this.SetAttributeSetterGetter("value", (value) => { this.SetCharacter(icon_names.get(value)); });
+        this.SetAttributeSetterGetter("value", (value) => { this.SetValue(value); });
+    }
+
+    SetValue(value) {
+        this.m_value = value;
+        this.SetCharacter(icon_names.get(value) || 0);
+    }
+
+    GetValue() {
+        return this.m_value;
     }
 }
 

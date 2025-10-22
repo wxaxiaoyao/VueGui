@@ -5,8 +5,10 @@ import App from "./app/test/App.vue";
 
 // 获取画布
 const canvas = document.getElementById('window');
+const input = document.getElementById('input');
+// canvas.focus();
 // 创建VueGuiWindow窗口
-const vue_gui_window = new VueGuiWindow(canvas, (createApp) => {
+const vue_gui_window = new VueGuiWindow(canvas, input, (createApp) => {
     const app = createApp(App);
     // app.mixin({
     //     beforeMount() {

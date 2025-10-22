@@ -28,8 +28,8 @@ class IComment extends IElement {
 }
 
 class VueGuiWindow extends CanvasWindow {
-    constructor(canvas, vue_app_creator) {
-        super(canvas);
+    constructor(canvas, input, vue_app_creator) {
+        super(canvas, input);
 
         this.LoadFont("iconfont", IconFontTTF).then(() => {
             const { createApp } = createRenderer(this.GetVueRendererOptions()); // 创建自定义App

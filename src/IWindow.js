@@ -1,12 +1,12 @@
 import { IPainter } from "./IPainter.js";
 import { IRoot } from "./IRoot.js";
-import { IEventMouseDown, IEventMouseMove, IEventMouseUp, IEventClick, IEventContextMenu, MOUSE_BUTTON } from "./IEvent.js";
+import { IEventMouseDown, IEventMouseMove, IEventMouseUp, IEventClick, IEventContextMenu, MOUSE_BUTTON, IEventKeyDown, IEventKeyUp, GetKeyCode } from "./IEvent.js";
 
 class IWindow {
     constructor(window_painter) {
         // 窗口画刷
         this.m_window_painter = window_painter;
-
+        this.m_touch_input = false; // 是否为触摸输入设备
         // 窗口大小
         this.m_window_width = 0;
         this.m_window_height = 0;
@@ -177,6 +177,18 @@ class IWindow {
         event.SetTargetElement(element);
         this.OnCaptureBubbleEvent("OnMouseDown", event)
         this.m_mouse_down_element = element;
+
+        // Focus 处理
+        const focus_element = this.GetFocusElement();
+        if (focus_element !== element) {
+            if (focus_element && focus_element.OnBlur) {
+                focus_element.OnBlur();
+            }
+            if (element && element.OnFocus) {
+                element.OnFocus();
+            }
+            this.SetFocusElement(element);
+        }
     }
 
     OnMouseMove(x, y) {
@@ -192,14 +204,15 @@ class IWindow {
         event.SetTargetElement(element);
         this.OnCaptureBubbleEvent("OnMouseMove", event);
 
-        const hover_elements = this.m_hover_elements || new Set();
-        const new_hover_elements = new Set();
-        const event_elements = event.GetEventElements();
+        // Mouse Enter / Leave 事件处理
+        const hover_elements = this.m_hover_elements || new Set();  // 旧悬浮元素集合
+        const new_hover_elements = new Set(); // 新悬浮元素集合
+        const event_elements = event.GetEventElements(); // 获取事件元素列表即新悬浮元素列表
         for (let i = 0; i < event_elements.length; i++) {
             const event_element = event_elements[i];
             if (!hover_elements.has(event_element)) {
                 event_element.OnMouseEnter();
-                event_element.SetHover(true);
+                event_element.SetHover(true); // :hover 选择器会使用
             }
             new_hover_elements.add(event_element);
         }
@@ -242,6 +255,12 @@ class IWindow {
                 this.OnCaptureBubbleEvent("OnClick", e);
             }
         }
+
+        // this.m_start_text_input = !this.m_start_text_input;
+        // console.log("====StartTextInput===", this.m_start_text_input);
+        // if (this.m_start_text_input) {
+        //     this.StartTextInput();
+        // }
     }
 
     OnMouseWheel(delta) {
@@ -259,10 +278,16 @@ class IWindow {
 
     OnKeyDown(key) {
         // key: e.g., 'a', 'Enter', 'ArrowUp', etc.
+        console.log("OnKeyDown", key);
     }
 
     OnKeyUp(key) {
         // key: e.g., 'a', 'Enter', 'ArrowUp', etc.
+        console.log("OnKeyUp", key);
+    }
+
+    OnTextInput(text) {
+        console.log("OnTextInput", text);
     }
 
     GetElementByXY(x, y, e) {
@@ -290,18 +315,28 @@ class IWindow {
             throw error; // 重新抛出错误，让调用者可以处理
         }
     }
+
+    StartTextInput() { }
+    StopTextInput() { }
+    SetTextInputRect(x, y, width, height) { }
+
 }
 
 class CanvasWindow extends IWindow {
-    constructor(canvas) {
+    constructor(canvas, input) {
         super(new IPainter(canvas.getContext('2d')));
         this.m_canvas = canvas;
+        this.m_input = input;
+
+        // 添加以下两行代码使canvas可以接收焦点
+        canvas.tabIndex = 0;  // 使canvas可以聚焦
+        canvas.focus();       // 主动聚焦到canvas上
 
         this.OnSize(canvas.width, canvas.height);
         canvas.addEventListener('resize', (e) => {
             this.OnSize(canvas.width, canvas.height);
         });
-        canvas.addEventListener('mousedown', (e) => {
+        document.addEventListener('mousedown', (e) => {
             this.OnMouseDown(e.offsetX, e.offsetY, this.ConvertButton(e.button));
         });
         canvas.addEventListener('mousemove', (e) => {
@@ -313,12 +348,85 @@ class CanvasWindow extends IWindow {
         canvas.addEventListener('wheel', (e) => {
             this.OnMouseWheel(e.deltaY);
         });
+        // canvas 按键
         canvas.addEventListener('keydown', (e) => {
-            this.OnKeyDown(e.key);
+            this.OnKeyDown(GetKeyCode(e.keyCode));
         });
         canvas.addEventListener('keyup', (e) => {
-            this.OnKeyUp(e.key);
+            this.OnKeyUp(GetKeyCode(e.keyCode));
         });
+        // input 按键
+        input.addEventListener('keydown', (e) => {
+            console.log("input keydown", e)
+            this.OnKeyDown(GetKeyCode(e.keyCode));
+        });
+        input.addEventListener('keyup', (e) => {
+            this.OnKeyUp(GetKeyCode(e.keyCode));
+        });
+        // 输入法事件处理
+        input.addEventListener('compositionstart', (event) => {
+            this.m_input_composing = true;
+            console.log('CompositionStart Event:', event.data);
+        });
+        input.addEventListener('compositionend', (event) => {
+            this.m_input_composing = false;
+            this.OnTextInput(event.data);
+            console.log('CompositionEnd Event:', event.data);
+        });
+        input.addEventListener("input", (event) => {
+            if (this.m_input_composing) {
+                return;  // 输入法正在输入过程中，暂不处理
+            }
+            if (event.inputType === 'insertText') {
+                console.log('Input Event:', event.data);
+                this.OnTextInput(event.data);
+            } else {
+                console.log('Input Event:', event);
+            }
+        });
+
+        input.addEventListener('blur', (e) => {
+            input.value = "";
+            console.log('OnBlur');
+            this.m_inputing = false;
+            this.StopTextInput();
+        });
+
+        input.addEventListener('focus', (e) => {
+            input.value = "";
+            console.log('OnFocus');
+            // this.m_inputing = true;
+            // this.StartTextInput();
+        });
+    }
+
+    SetTextInputRect(x, y, w, h) {
+        this.m_input.style.left = x;
+        this.m_input.style.top = y;
+        this.m_input.style.width = w;
+        this.m_input.style.height = h;
+    }
+
+    StartTextInput(view_bottom) {
+        console.log("StartTextInput", this.m_inputing);
+        if (this.m_inputing) return;
+        this.m_inputing = true;
+        this.m_input_width = this.m_canvas.width;
+        this.m_input_height = this.m_canvas.height;
+        this.m_input_window_width = document.documentElement.clientWidth;
+        this.m_input_window_height = document.documentElement.clientHeight;
+        this.m_input_timestamp = new Date().getTime();
+        this.m_input_view_bottom = (view_bottom || 0) / window.devicePixelRatio;
+
+        this.m_input.focus();
+    }
+
+    StopTextInput() {
+        if (this.m_inputing) {
+            this.m_input.blur();
+        }
+        this.m_inputing = false;
+        this.m_canvas.style.top = '0px';
     }
 
     ConvertButton(button) {

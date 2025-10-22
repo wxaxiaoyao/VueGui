@@ -1,5 +1,87 @@
 import { IFlexLayoutElement } from "./IElement.js";
-import { Character } from "./ICharacter.js";
+import { ICharacter, GetIconCharacterByIconName } from "./ICharacter.js";
+
+// 文本字符
+export class ITextCharacter extends ICharacter {
+    constructor(is_character_icon) {
+        super();
+        this.SetTagName("ITextCharacter");
+        this.m_is_character_icon = is_character_icon;
+    }
+
+    SetValue(value) {
+        this.m_is_character_icon = this.m_is_character_icon || value.length > 1;
+        if (this.m_is_character_icon) {
+            this.SetCharacter(GetIconCharacterByIconName(value));
+        } else {
+            this.SetCharacter(value);
+        }
+    }
+
+    GetFontSize() {
+        const parent = this.GetParent();
+        return parent ? parent.GetFontSize() : super.GetFontSize();
+    }
+
+    GetFontFamily() {
+        if (this.m_is_character_icon) {
+            return super.GetFontFamily();
+        } else {
+            const parent = this.GetParent();
+            return parent ? parent.GetFontFamily() : super.GetFontFamily();
+        }
+    }
+
+    GetLineHeight() {
+        const parent = this.GetParent();
+        return parent ? parent.GetLineHeight() : super.GetLineHeight();
+    }
+
+    GetFontColor() {
+        const parent = this.GetParent();
+        return parent ? parent.GetFontColor() : super.GetFontColor();
+    }
+
+    GetBackgroundColor() {
+        const parent = this.GetParent();
+        return parent ? parent.GetBackgroundColor() : super.GetBackgroundColor();
+    }
+
+    OnMouseDown(event) { 
+        const parent = this.GetParent();
+        if (parent) {
+            parent.OnMouseDown(event);
+        }
+    }
+    
+    OnMouseMove(event) { 
+        const parent = this.GetParent();
+        if (parent) {
+            parent.OnMouseMove(event);
+        }
+    }
+    
+    OnMouseUp(event) { 
+        const parent = this.GetParent();
+        if (parent) {
+            parent.OnMouseUp(event);
+        }
+    }
+    
+    OnClick(event) { 
+        const parent = this.GetParent();
+        if (parent) {
+            parent.OnClick(event);
+        }
+    }
+
+    OnContextMenu(event) { 
+        const parent = this.GetParent();
+        if (parent) {
+            parent.OnContextMenu(event);
+        }
+    }
+}
 
 // 文本元素
 // 1 继承弹性布局元素， 实现文本布局
@@ -15,9 +97,9 @@ export class IText extends IFlexLayoutElement {
 
         this.SetAttributeSetterGetter("value", (value) => { this.SetText(value); });
         this.SetAttributeSetterGetter("align", (value) => { this.SetStyleJustifyContent(value); })
-        this.SetAttributeSetterGetter("font-size", (value) => { this.SetFontSize(this.GetAttributeNumberValue(value)); });
-        this.SetAttributeSetterGetter("font-family", (value) => { this.SetFontFamily(this.GetAttributeStringValue(value)); });
-        this.SetAttributeSetterGetter("line-height", (value) => { this.SetLineHeight(this.GetAttributeNumberValue(value)); });
+        this.SetAttributeSetterGetter("font-size", (value) => { this.SetFontSize(parseFloat(value)); });
+        this.SetAttributeSetterGetter("font-family", (value) => { this.SetFontFamily(value); });
+        this.SetAttributeSetterGetter("line-height", (value) => { this.SetLineHeight(parseFloat(value)); });
 
         this.SetAttributeSetterGetter("type", (value) => {
             if (value == "primary") {
@@ -83,7 +165,7 @@ export class IText extends IFlexLayoutElement {
         }
         const childrens = [];
         for (let i = 0; i < text.length; i++) {
-            const character = new Character();
+            const character = new ITextCharacter();
             character.SetCharacter(text[i]);
             character.SetParent(this);
             character.SetWindow(this.GetWindow());
@@ -100,23 +182,6 @@ export class IText extends IFlexLayoutElement {
         this.m_text = text;
         this.MarkLayoutChanged();
         this.Refresh();
-    }
-
-    ApplyLayoutStyle() {
-        super.ApplyLayoutStyle();
-        // 设置字符字体信息
-        const font_color = this.GetFontColor();
-        const font_size = this.GetFontSize();
-        const font_family = this.GetFontFamily();
-        const line_height = this.GetLineHeight();
-        const childrens = this.GetChildrens();
-        for (let i = 0; i < childrens.length; i++) {
-            const children = childrens[i];
-            children.SetFontColor(font_color);
-            children.SetFontSize(font_size);
-            children.SetFontFamily(font_family);
-            children.SetLineHeight(line_height);
-        }
     }
 
     OnMouseDown(event) { }

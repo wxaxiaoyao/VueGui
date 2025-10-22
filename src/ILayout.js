@@ -699,14 +699,15 @@ export class IFlexLayout extends ILayout {
                         wrap_axis = true;
                     }
                 }
-                // if (IsWrapAxis(axis, space_width, space_height))
-                if (wrap_axis) {
-                    axis_list.push_(axis);
-                    axis = this.NewAxis();
-                    // 坐标轴首个项没有间距
-                    space_width = output_item.m_width;
-                    space_height = output_item.m_height;
-                }
+            }
+
+            // 换轴
+            if (wrap_axis) {
+                axis_list.push(axis);
+                axis = this.NewAxis();
+                // 坐标轴首个项没有间距
+                space_width = output_item.m_width;
+                space_height = output_item.m_height;
             }
 
             // 更新行信息 行轴 宽累加高最大 行轴 宽最大高累加
@@ -729,29 +730,6 @@ export class IFlexLayout extends ILayout {
         if (axis.m_input_items.length > 0) axis_list.push(axis);
 
         return axis_list;
-    }
-
-    // 元素是否换轴
-    IsWrapAxis(axis, space_width, space_height) {
-        const is_wrap = this.IsWrap();
-        const is_row_layout = this.IsRowLayout();
-        const flex_layout_width = this.GetLayoutWidth();
-        const flex_layout_height = this.GetLayoutHeight();
-
-        if (is_wrap) {
-            if (is_row_layout) {
-                if ((axis.m_width + space_width) > flex_layout_width) {
-                    return true;
-                }
-            }
-            else {
-                if ((axis.m_height + space_height) > flex_layout_height) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     // 是否换轴

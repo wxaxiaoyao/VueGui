@@ -1,13 +1,18 @@
 <template>
-    <button @click="OnClick">{{ "点击次数 : " + clicked_count }}</button>
+    <button @click="OnClick" style="margin:10px;">{{ "点击次数 : " + clicked_count }}</button>
+    <button @click="OnClick" type="primary" style="margin:10px;">{{ "点击次数 : " + clicked_count }}</button>
 </template>
 
-<script> 
+<script>
 export default {
     data() {
         return {
             clicked_count: 0
         }
+    },
+    
+    beforeMount() {
+        console.log("Component - beforeMount");
     },
 
     methods: {

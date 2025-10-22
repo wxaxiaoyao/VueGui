@@ -5,6 +5,7 @@ class IRoot extends IElement {
         super();
         this.SetWindow(window);
         this.SetRoot(this);
+        this.SetAttached(true);
         this.SetTagName("Root");
         this.SetBackgroundColor('white');
         // this.SetBackgroundColor('red');

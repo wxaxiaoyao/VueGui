@@ -815,8 +815,6 @@ export class IElement extends IElementEvent {
         this.SetStyleWidth(style_width);
         this.SetStyleHeight(style_height);
     }
-
-
 }
 
 export class IFlexLayoutElement extends IElement {

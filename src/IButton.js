@@ -1,4 +1,14 @@
-import { IText } from "./IText.js";
+import { IText, ITextCharacter } from "./IText.js";
+
+export class IButtonIcon extends ITextCharacter {
+    constructor() {
+        super(true);
+        this.SetTagName("IButtonIcon");
+        this.SetFontFamily("iconfont");
+        this.SetPaddingLeft(4);
+        this.SetPaddingRight(4);
+    }
+}
 
 export class IButton extends IText {
     constructor() {
@@ -17,23 +27,14 @@ export class IButton extends IText {
         this.SetHoverBackgroundColor(this.GetThemeHoverBackgroundColor());
         this.SetLastFontColor(0);
         this.SetLastBackgroundColor(0);
+        this.SetStyleDisplay("inline-flex");
 
         this.m_type = "default";
         this.m_shape = "default";
-        this.m_icon = null;
-
-        this.SetAttributeSetterGetter("type", (value) => {
-            this.m_type = value;
-            this.SetLayoutChanged(true);
-        });
-        this.SetAttributeSetterGetter("shape", (value) => {
-            this.m_shape = value;
-            this.SetLayoutChanged(true);
-        });
-        this.SetAttributeSetterGetter("icon", (value) => {
-            this.m_icon = value;
-            this.SetLayoutChanged(true);
-        });
+        this.m_icon = new IButtonIcon();
+        this.m_icon_name = "";
+        this.m_icon_style = "";
+        this.m_icon_position = "left";
     }
 
     SetHoverFontColor(hover_font_color) { this.m_hover_font_color = hover_font_color; }
@@ -51,6 +52,35 @@ export class IButton extends IText {
 
     UpdateAttribute() {
         super.UpdateAttribute();
+        const type = this.GetStringAttributeValue("type", this.m_type);
+        const shape = this.GetStringAttributeValue("shape", this.m_shape);
+        const icon_name = this.GetStringAttributeValue("icon", this.m_icon_name);
+        const icon_position = this.GetStringAttributeValue("icon-position", this.m_icon_position);
+        const icon_style = this.GetStringAttributeValue("icon-style", this.m_icon_style);
+        let layout_changed = false;
+        if (type !== this.m_type) {
+            this.m_type = type;
+            layout_changed = true;
+        }
+        if (shape !== this.m_shape) {
+            this.m_shape = shape;
+            layout_changed = true;
+        }
+        if (icon_name !== this.m_icon_name) {
+            this.m_icon_name = icon_name;
+            layout_changed = true;
+            this.m_icon.SetValue(icon_name);
+        }
+        if (icon_position !== this.m_icon_position) {
+            this.m_icon_position = icon_position;
+            layout_changed = true;
+        }
+
+        if (icon_style !== this.m_icon_style) {
+            this.m_icon.InsertAttribute("style", icon_style);
+            this.m_icon_style = icon_style;
+            layout_changed = true;
+        }
         if (this.m_shape === "plain") {
             if (this.m_type === "primary") {
                 this.SetButtonBorderColor(this.GetThemeBasePrimaryColor());
@@ -135,6 +165,15 @@ export class IButton extends IText {
                 this.SetBorderWidth(this.GetButtonBorderSize());
             }
         }
+
+        this.DeleteChildren(this.m_icon);
+        this.InsertChildren(this.m_icon, this.m_icon_position == "left" ? (this.GetChildrens()[0]) : null);
+        this.SetLayoutChanged(this.IsLayoutChanged() || layout_changed);
+    }
+
+    SetText(text) {
+        super.SetText(text);
+        this.InsertChildren(this.m_icon, this.m_icon_position == "left" ? (this.GetChildrens()[0]) : null);
     }
 
     OnRenderBackground(painter) {
@@ -162,19 +201,29 @@ export class IButton extends IText {
         }
     }
 
+    OnRenderBorder(painter) {
+        if (this.m_shape == "round" || this.m_shape == "circle") return;
+        super.OnRenderBorder(painter);
+    }
+
     OnMouseEnter() {
         super.OnMouseEnter();
+        // 备份旧样式
         this.SetLastFontColor(this.GetFontColor());
         this.SetLastBackgroundColor(this.GetBackgroundColor());
+        // 设置悬浮样式
         this.SetFontColor(this.GetHoverFontColor());
         this.SetBackgroundColor(this.GetHoverBackgroundColor());
+        // 刷新元素
         this.Refresh();
     }
 
     OnMouseLeave() {
         super.OnMouseLeave();
+        // 恢复旧样式
         this.SetFontColor(this.GetLastFontColor());
         this.SetBackgroundColor(this.GetLastBackgroundColor());
+        // 刷新元素
         this.Refresh();
     }
 }

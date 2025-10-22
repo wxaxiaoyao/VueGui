@@ -90,8 +90,8 @@ export class IElementView extends IElementTheme {
     // 元素关系
     SetWindow(window) { this.m_window = window; }
     GetWindow() { return this.m_window; }
-    GetWindowWidth() { return this.m_window.GetWindowWidth(); }
-    GetWindowHeight() { return this.m_window.GetWindowHeight(); }
+    GetWindowWidth() { return this.m_window ? this.m_window.GetWindowWidth() : 0; }
+    GetWindowHeight() { return this.m_window ? this.m_window.GetWindowHeight() : 0; }
     SetRoot(root) { this.m_root = root; }
     GetRoot() { return this.m_root; }
     GetPositionAncestor() { return this.m_position_ancestor; }
@@ -313,6 +313,17 @@ export class IElementView extends IElementTheme {
         return true;
     }
 
+    OnAttached() { 
+        const parent = this.GetParent();
+        this.SetAttached(true);
+        this.SetRoot(parent.GetRoot() || parent.GetRoot());
+        this.SetWindow(parent.GetWindow() || parent.GetWindow());
+        const childrens = this.GetChildrens();
+        childrens.forEach((children) => {
+            children.OnAttached();
+        });
+    }
+
     // 插入子属性
     InsertAttribute(key, value) {
         if (this.m_attributes[key] === value) {
@@ -338,29 +349,49 @@ export class IElementView extends IElementTheme {
     // 设置属性的setter和getter
     SetAttributeSetterGetter(key, setter, getter) {
         const keys = GetAliasSet(key);
+        const attributes = this.GetAttributes();
+        const raw_key = "__" + key + "__";
         keys.forEach((key) => {
-            Object.defineProperty(this.GetAttributes(), key, {
-                set: setter,
-                get: getter,
+            Object.defineProperty(attributes, key, {
+                set: (value) => {
+                    attributes[raw_key] = value;
+                    if (setter) {
+                        setter(value);
+                    }
+                },
+                get: () => {
+                    if (getter) {
+                        return getter();
+                    }
+                    return attributes[raw_key];
+                },
                 configurable: true,
             });
         });
     }
 
-    GetAttributeBooleanValue(attribute_value) {
-        return attribute_value === "true" || attribute_value === true || attribute_value === "" || attribute_value === "yes" || attribute_value === "on";
+    GetBooleanAttributeValue(attribute_key, default_attribute_value) {
+        const attribute_value = this.m_attributes[attribute_key];
+        if (attribute_value === undefined) {
+            return default_attribute_value;
+        } else {
+            return attribute_value === "true" || attribute_value === true || attribute_value === "" || attribute_value === "yes" || attribute_value === "on";
+        }
     }
 
-    GetAttributeIntegerValue(attribute_value) {
-        return parseInt(attribute_value);
+    GetIntegerAttributeValue(attribute_key, default_attribute_value) {
+        const attribute_value = this.m_attributes[attribute_key];
+        return parseInt(attribute_value === undefined ? default_attribute_value : attribute_value);
     }
 
-    GetAttributeNumberValue(attribute_value) {
-        return parseFloat(attribute_value);
+    GetNumberAttributeValue(attribute_key, default_attribute_value) {
+        const attribute_value = this.m_attributes[attribute_key];
+        return parseFloat(attribute_value === undefined ? default_attribute_value : attribute_value);
     }
 
-    GetAttributeStringValue(attribute_value) {
-        return attribute_value;
+    GetStringAttributeValue(attribute_key, default_attribute_value) {
+        const attribute_value = this.m_attributes[attribute_key];
+        return attribute_value === undefined ? default_attribute_value : attribute_value;
     }
 
     UpdateChildren() {
