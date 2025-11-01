@@ -201,6 +201,7 @@ class IPainter {
         const measure = ctx.measureText(text);
         ctx.fillStyle = color;
         ctx.fillText(text, x, y + measure.fontBoundingBoxAscent);
+        // ctx.fillText(text, x, y + measure.actualBoundingBoxAscent);
     }
 
     // 测量文本宽度

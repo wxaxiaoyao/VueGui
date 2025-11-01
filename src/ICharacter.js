@@ -37,6 +37,11 @@ class ICharacter extends IElement {
         this.MarkLayoutChanged();
     }
 
+    GetCharacter() { return this.m_character; }
+    IsEnglishCharacter() { return this.m_character >= 0 && this.m_character <= 128; }
+    IsChineseCharacter() { return this.m_character >= 0x4E00 && this.m_character <= 0x9FFF; }
+    IsIconCharacter() { return this.m_character >= 0xE000 && this.m_character <= 0xF8FF; }
+
     SetFontSize(font_size) {
         if (this.m_font_size === font_size) {
             return;
@@ -105,13 +110,15 @@ class ICharacter extends IElement {
         // 测量字符宽高
         const measure = this.GetWindow().GetWindowPainter().MeasureText(String.fromCodePoint(this.m_character), this.GetFont());
         if (!measure || (measure.actualBoundingBoxAscent - measure.actualBoundingBoxDescent) <= 0.001 || (measure.actualBoundingBoxRight - measure.actualBoundingBoxLeft) <= 0.001) {
-            this.m_character_width = 0;
+            this.m_character_width = measure ? measure.width : 0;
             this.m_character_height = 0;
         } else {
             this.m_character_width = measure ? measure.width : 0;
             this.m_character_height = measure ? (measure.fontBoundingBoxAscent + measure.fontBoundingBoxDescent) : 0;
+            // this.m_character_height = measure ? (measure.actualBoundingBoxAscent + measure.actualBoundingBoxDescent) : 0;
         }
-
+        this.m_character_width = Math.ceil(this.m_character_width);
+        this.m_character_height = Math.ceil(this.m_character_height);
         // 直接设置宽高
         this.SetLocalWidth(this.GetLayoutWidth());
         this.SetLocalHeight(this.GetLayoutHeight());
@@ -163,7 +170,7 @@ class ICharacter extends IElement {
     }
 }
 
-export function GetIconCharacterByIconName(icon_name) { 
+export function GetIconCharacterByIconName(icon_name) {
     return icon_names.get(icon_name) || 0;
 }
 

@@ -160,7 +160,7 @@ class IWindow {
 
     OnMouseDown(x, y, button) {
         // button: 0 - left, 1 - middle, 2 - right
-        console.log("OnMouseDown", x, y, button);
+        // console.log("OnMouseDown", x, y, button);
         this.m_mouse_down = true;
         this.m_mouse_x = x;
         this.m_mouse_y = y;
@@ -279,15 +279,27 @@ class IWindow {
     OnKeyDown(key) {
         // key: e.g., 'a', 'Enter', 'ArrowUp', etc.
         console.log("OnKeyDown", key);
+        const focus_element = this.GetFocusElement();
+        if (focus_element && focus_element.OnKeyDown) {
+            focus_element.OnKeyDown(key);
+        }
     }
 
     OnKeyUp(key) {
         // key: e.g., 'a', 'Enter', 'ArrowUp', etc.
         console.log("OnKeyUp", key);
+        const focus_element = this.GetFocusElement();
+        if (focus_element && focus_element.OnKeyUp) {
+            focus_element.OnKeyUp(key);
+        }
     }
 
     OnTextInput(text) {
         console.log("OnTextInput", text);
+        const focus_element = this.GetFocusElement();
+        if (focus_element && focus_element.OnTextInput) {
+            focus_element.OnTextInput(text);
+        }
     }
 
     GetElementByXY(x, y, e) {
@@ -378,29 +390,34 @@ class CanvasWindow extends IWindow {
                 return;  // 输入法正在输入过程中，暂不处理
             }
             if (event.inputType === 'insertText') {
-                console.log('Input Event:', event.data);
+                // console.log('Input Event:', event.data);
                 this.OnTextInput(event.data);
             } else {
-                console.log('Input Event:', event);
+                // console.log('Input Event:', event);
             }
         });
 
         input.addEventListener('blur', (e) => {
-            input.value = "";
-            console.log('OnBlur');
-            this.m_inputing = false;
-            this.StopTextInput();
+            console.log('input blur', this.m_inputing);
+            if (this.m_inputing) {
+                input.focus();
+            } else {
+                input.value = "";
+            }
         });
 
         input.addEventListener('focus', (e) => {
-            input.value = "";
-            console.log('OnFocus');
-            // this.m_inputing = true;
-            // this.StartTextInput();
+            console.log('input focus', this.m_inputing);
+            if (this.m_inputing) {
+                input.value = "";
+            } else {
+                input.blur();
+            }
         });
     }
 
     SetTextInputRect(x, y, w, h) {
+        if (!this.m_inputing) return;
         this.m_input.style.left = x;
         this.m_input.style.top = y;
         this.m_input.style.width = w;
@@ -422,11 +439,11 @@ class CanvasWindow extends IWindow {
     }
 
     StopTextInput() {
-        if (this.m_inputing) {
-            this.m_input.blur();
-        }
+        console.log("StopTextInput", this.m_inputing);
+        if (!this.m_inputing) return;
         this.m_inputing = false;
         this.m_canvas.style.top = '0px';
+        this.m_input.blur();
     }
 
     ConvertButton(button) {

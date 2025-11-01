@@ -1,5 +1,6 @@
 
 import { IElementView } from "./IElementView";
+
 export class IElementEvent extends IElementView {
     constructor() {
         super();
@@ -8,14 +9,12 @@ export class IElementEvent extends IElementView {
 
     AddEventListener(event_name, event_listener, capture) {
         event_name = event_name + (capture ? "_capture" : "_bubble");
-        this.m_event_listeners = this.m_event_listeners[event_name] || {};
         this.m_event_listeners[event_name] = this.m_event_listeners[event_name] || [];
         this.m_event_listeners[event_name].push(event_listener);
     }
 
     RemoveEventListener(event_name, event_listener) {
         event_name = event_name + (capture ? "_capture" : "_bubble");
-        this.m_event_listeners = this.m_event_listeners[event_name] || {};
         this.m_event_listeners[event_name] = this.m_event_listeners[event_name] || [];
         const index = this.m_event_listeners[event_name].indexOf(event_listener);
         if (index >= 0) {
@@ -81,9 +80,9 @@ export class IElementEvent extends IElementView {
     OnClick(e) { }
     OnContextMenu(e) { }
     OnMouseEnter() {
-        console.log("Mouse Enter", this.GetTagName());
+        // console.log("Mouse Enter", this.GetTagName());
     }
     OnMouseLeave() {
-        console.log("Mouse Leave", this.GetTagName());
+        // console.log("Mouse Leave", this.GetTagName());
     }
 }

@@ -1,5 +1,6 @@
 
 export const IEventTypeNone = Symbol("none");
+export const IEventTypeChange = Symbol("change");
 export const IEventTypeMouseDown = Symbol("mousedown");
 export const IEventTypeMouseMove = Symbol("mousemove");
 export const IEventTypeMouseUp = Symbol("mouseup");
@@ -71,9 +72,19 @@ export class IEvent {
     // 设置目标事件元素
     SetTargetElement(element) { this.m_target_element = element; }
     GetTargetElement() { return this.m_target_element; }
-    PushEventElement(element) { this.m_event_elements.push(element); }  
+    PushEventElement(element) { this.m_event_elements.push(element); }
     SetEventElements(event_elements) { this.m_event_elements = event_elements; }
     GetEventElements() { return this.m_event_elements; }
+}
+
+export class IEventChange extends IEvent {
+    constructor() {
+        super();
+        this.SetType(IEventTypeChange);
+        this.SetName("change");
+    }
+    SetValue(value) { this.m_value = value; }
+    GetValue() { return this.m_value; }
 }
 
 export class IEventMouse extends IEvent {

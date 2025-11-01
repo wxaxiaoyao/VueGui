@@ -59,14 +59,21 @@ class VueGuiWindow extends CanvasWindow {
                         el.DeleteAttribute(key);
                     }
                 } else if (key.charCodeAt(0) === 111 /* o */ && key.charCodeAt(1) === 110 /* n */ && (key.charCodeAt(2) > 122 || key.charCodeAt(2) < 97) /* uppercase letter */) {
-                    // ignore v-model listeners 
-                    if (key.startsWith('onUpdate:')) return;
+                    // v-model 指令实现
+                    // 1. el.value = v-model 绑定的变量
+                    // 2. 监听 onUpdate:modelValue 事件获取更新后的值赋值给 v-model绑定变量 el.addEventListener("onUpdate:modelValue", (event) => { nextValue(event.GetValue()); });
+                    if (key.startsWith('onUpdate:')) {
+                        console.log("onUpdate:", key, nextValue);
+                        el.AddEventListener("change", (event) => { nextValue(event.GetValue()); });
+                        return;
+                    } 
                     if (nextValue) {
                         el.AddEventListener(key.slice(2).toLowerCase(), nextValue);
                     } else {
                         el.RemoveEventListener(key.slice(2).toLowerCase(), prevValue);
                     }
                 } else {
+                    console.log("attr", key, nextValue);
                     el.InsertAttribute(key, nextValue);
                 }
             },
@@ -97,6 +104,9 @@ class VueGuiWindow extends CanvasWindow {
                 el.SetTagName(tag);
                 el.SetWindow(this);
                 el.SetRoot(root);
+                el.addEventListener = () => {};
+                el.removeEventListener = () => {};
+                console.log(tag, props);
                 return el;
             },
 

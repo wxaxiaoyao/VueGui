@@ -99,6 +99,8 @@ export class IElement extends IElementEvent {
     GetMaxContentHeight() { return this.m_height - this.m_padding_top - this.m_padding_bottom - this.m_border_top_width - this.m_border_bottom_width; }
     GetMaxScrollX() { return this.m_local_content_width - this.GetLocalMaxContentWidth(); }
     GetMaxScrollY() { return this.m_local_content_height - this.GetLocalMaxContentHeight(); }
+    IsAutoWidth() { return this.m_style_width < 0 && this.m_local_width < 0; }
+    IsAutoHeight() { return this.m_style_height < 0 && this.m_local_height < 0; }
 
     // 辅助布局
     GetSpaceWidth() { return this.m_local_width + this.m_margin_left + this.m_margin_right; }
@@ -247,16 +249,20 @@ export class IElement extends IElementEvent {
         const style_height = this.GetStyleHeight();
         if (style_height >= 0) return style_height;
         // 元素宽高没有被设置, 则返回父元素宽高
-        return -1;
+        return 0;
+        // const parent = this.GetParent();
+        // const layout_height = parent == null ? 0 : (parent.GetLocalMaxContentHeight() - this.GetMarginTop() - this.GetMarginBottom());
+        // return layout_height < 0 ? 0 : layout_height;
     }
 
     UpdateBoxLayout() {
         const layout_width = this.GetLayoutWidth();
         const layout_height = this.GetLayoutHeight();
-        const is_auto_height = layout_height < 0;
+        const is_auto_width = this.IsAutoWidth();
+        const is_auto_height = this.IsAutoHeight();
 
         this.SetLocalWidth(layout_width);
-        this.SetLocalHeight(layout_height < 0 ? 0 : layout_height);
+        this.SetLocalHeight(layout_height);
 
         const layout = new IBoxLayout();
         let local_max_content_width = this.GetLocalMaxContentWidth();
@@ -313,6 +319,9 @@ export class IElement extends IElementEvent {
         this.SetLocalContentWidth(layout.GetContentWidth());
         this.SetLocalContentHeight(layout.GetContentHeight());
 
+        if (is_auto_width && this.IsInlineDisplay()) {
+            this.SetLocalWidth(this.GetLocalContentWidth() + this.GetPaddingBorderWidth());
+        }
         if (is_auto_height) {
             this.SetLocalHeight(this.GetLocalContentHeight() + this.GetPaddingBorderHeight());
         }
@@ -321,10 +330,11 @@ export class IElement extends IElementEvent {
     UpdateFlexLayout() {
         const layout_width = this.GetLayoutWidth();
         const layout_height = this.GetLayoutHeight();
-        const is_auto_height = layout_height < 0;
+        const is_auto_width = this.IsAutoWidth();
+        const is_auto_height = this.IsAutoHeight();
 
         this.SetLocalWidth(layout_width);
-        this.SetLocalHeight(layout_height < 0 ? 0 : layout_height);
+        this.SetLocalHeight(layout_height);
 
         const layout = new IFlexLayout();
         let local_max_content_width = this.GetLocalMaxContentWidth();
@@ -407,6 +417,9 @@ export class IElement extends IElementEvent {
         this.SetLocalContentWidth(layout.GetContentWidth());
         this.SetLocalContentHeight(layout.GetContentHeight());
 
+        if (is_auto_width && this.IsInlineDisplay()) {
+            this.SetLocalWidth(this.GetLocalContentWidth() + this.GetPaddingBorderWidth());
+        }
         if (is_auto_height) {
             this.SetLocalHeight(this.GetLocalContentHeight() + this.GetPaddingBorderHeight());
         }
@@ -814,6 +827,20 @@ export class IElement extends IElementEvent {
 
         this.SetStyleWidth(style_width);
         this.SetStyleHeight(style_height);
+    }
+}
+
+export class IBoxLayoutElement extends IElement {
+    constructor() {
+        super();
+        this.SetTagName("IBoxLayoutElement");
+    }
+    UpdateLayout() {
+        // 强制使用盒子布局
+        if (this.IsFlexDisplay()) {
+            this.SetStyleDisplay(this.IsInlineDisplay() ? "inline-block" : "block");
+        }
+        super.UpdateLayout();
     }
 }
 

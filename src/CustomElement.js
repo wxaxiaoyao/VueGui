@@ -2,6 +2,8 @@ import { GetAliasSet } from "./IUtil.js";
 import { Character, Icon } from "./ICharacter.js";
 import { Text } from "./IText.js";
 import { Button } from "./IButton.js";
+import { CheckBox, CheckBoxGroup } from "./ICheckBox.js";
+import { Input } from "./IInput.js";
 const custom_element_constructors = {};
 
 export function CreateCustomElement(tag) {
@@ -24,3 +26,6 @@ RegisterCustomElement("character", () => new Character());
 RegisterCustomElement("icon", () => new Icon());
 RegisterCustomElement("text", () => new Text());
 RegisterCustomElement("button", () => new Button());
+RegisterCustomElement("checkbox", () => new CheckBox());
+RegisterCustomElement("checkbox-group", () => new CheckBoxGroup());
+RegisterCustomElement("input", () => new Input());

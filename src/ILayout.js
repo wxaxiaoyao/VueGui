@@ -690,12 +690,12 @@ export class IFlexLayout extends ILayout {
             // 计算是否换轴
             if (is_wrap) {
                 if (is_row_layout) {
-                    if ((axis.m_width + space_width) > flex_layout_width) {
+                    if (flex_layout_width > 0 && (axis.m_width + space_width) > flex_layout_width) {
                         wrap_axis = true;
                     }
                 }
                 else {
-                    if ((axis.m_height + space_height) > flex_layout_height) {
+                    if (flex_layout_height > 0 && (axis.m_height + space_height) > flex_layout_height) {
                         wrap_axis = true;
                     }
                 }

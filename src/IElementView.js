@@ -394,6 +394,10 @@ export class IElementView extends IElementTheme {
         return attribute_value === undefined ? default_attribute_value : attribute_value;
     }
 
+    IsExistAttributeValue(attribute_key) {
+        return this.m_attributes[attribute_key] !== undefined;
+    }
+
     UpdateChildren() {
         this.SetChildrenChanged(false);
     }

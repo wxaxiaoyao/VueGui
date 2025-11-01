@@ -18,64 +18,61 @@ export class ITextCharacter extends ICharacter {
         }
     }
 
-    GetFontSize() {
+    UpdateLayout() {
         const parent = this.GetParent();
-        return parent ? parent.GetFontSize() : super.GetFontSize();
-    }
+        if (parent) {
+            this.SetFontColor(parent.GetFontColor());
+            this.SetBackgroundColor(parent.GetBackgroundColor());
 
-    GetFontFamily() {
-        if (this.m_is_character_icon) {
-            return super.GetFontFamily();
-        } else {
-            const parent = this.GetParent();
-            return parent ? parent.GetFontFamily() : super.GetFontFamily();
+            const parent_font_size = parent.GetFontSize();
+            const parent_font_family = parent.GetFontFamily();
+            const parent_line_height = parent.GetLineHeight();
+
+            if (parent_font_size != this.m_font_size) {
+                this.m_font_size = parent_font_size;
+                this.SetLayoutChanged(true);
+            }
+            if (parent_line_height != this.m_line_height) {
+                this.m_line_height = parent_line_height;
+                this.SetLayoutChanged(true);
+            }
+            if (!this.m_is_character_icon && parent_font_family != this.m_font_family) {
+                this.m_font_family = parent_font_family;
+                this.SetLayoutChanged(true);
+            }
         }
+        super.UpdateLayout();
     }
 
-    GetLineHeight() {
-        const parent = this.GetParent();
-        return parent ? parent.GetLineHeight() : super.GetLineHeight();
-    }
-
-    GetFontColor() {
-        const parent = this.GetParent();
-        return parent ? parent.GetFontColor() : super.GetFontColor();
-    }
-
-    GetBackgroundColor() {
-        const parent = this.GetParent();
-        return parent ? parent.GetBackgroundColor() : super.GetBackgroundColor();
-    }
-
-    OnMouseDown(event) { 
+    OnMouseDown(event) {
         const parent = this.GetParent();
         if (parent) {
             parent.OnMouseDown(event);
         }
     }
-    
-    OnMouseMove(event) { 
+
+    OnMouseMove(event) {
         const parent = this.GetParent();
         if (parent) {
             parent.OnMouseMove(event);
         }
     }
-    
-    OnMouseUp(event) { 
+
+    OnMouseUp(event) {
         const parent = this.GetParent();
         if (parent) {
             parent.OnMouseUp(event);
         }
     }
-    
-    OnClick(event) { 
+
+    OnClick(event) {
         const parent = this.GetParent();
         if (parent) {
             parent.OnClick(event);
         }
     }
 
-    OnContextMenu(event) { 
+    OnContextMenu(event) {
         const parent = this.GetParent();
         if (parent) {
             parent.OnContextMenu(event);
@@ -163,19 +160,18 @@ export class IText extends IFlexLayoutElement {
         if (this.m_text === text) {
             return;
         }
+        const window = this.GetWindow();
+        const root = window.GetRoot();
+        const parent = this;
         const childrens = [];
         for (let i = 0; i < text.length; i++) {
             const character = new ITextCharacter();
             character.SetCharacter(text[i]);
-            character.SetParent(this);
-            character.SetWindow(this.GetWindow());
-            character.SetRoot(this.GetRoot());
+            character.SetWindow(window);
+            character.SetRoot(root);
+            character.SetParent(parent);
             character.SetSupportStyle(false);
-            character.SetOnMouseDownCallBack(this.OnMouseDown.bind(this));
-            character.SetOnMouseMoveCallBack(this.OnMouseMove.bind(this));
-            character.SetOnMouseUpCallBack(this.OnMouseUp.bind(this));
-            character.SetOnClickCallBack(this.OnClick.bind(this));
-            character.SetOnContextMenuCallBack(this.OnContextMenu.bind(this));
+            character.SetLayoutChanged(true);
             childrens.push(character);
         }
         this.m_childrens = childrens;
