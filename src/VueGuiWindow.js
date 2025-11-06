@@ -63,7 +63,7 @@ class VueGuiWindow extends CanvasWindow {
                     // 1. el.value = v-model 绑定的变量
                     // 2. 监听 onUpdate:modelValue 事件获取更新后的值赋值给 v-model绑定变量 el.addEventListener("onUpdate:modelValue", (event) => { nextValue(event.GetValue()); });
                     if (key.startsWith('onUpdate:')) {
-                        console.log("onUpdate:", key, nextValue);
+                        // console.log("onUpdate:", key, nextValue);
                         el.AddEventListener("change", (event) => { nextValue(event.GetValue()); });
                         return;
                     } 
@@ -73,7 +73,7 @@ class VueGuiWindow extends CanvasWindow {
                         el.RemoveEventListener(key.slice(2).toLowerCase(), prevValue);
                     }
                 } else {
-                    console.log("attr", key, nextValue);
+                    // console.log("attr", key, nextValue);
                     el.InsertAttribute(key, nextValue);
                 }
             },

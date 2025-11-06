@@ -43,13 +43,19 @@ class IWindow {
     // 获取焦点元素
     SetFocusElement(element) { this.m_focus_element = element; }
     GetFocusElement() { return this.m_focus_element; }
+    // 光标
+    SetCursor(cursor) { this.m_cursor = cursor; }
+    GetCursor() { return this.m_cursor; }
 
     // 重绘需要刷新的区域
     Render() {
         const window_painter = this.GetWindowPainter();
         const root = this.GetRoot();
         if (this.m_refresh_viewport_width === 0 || this.m_refresh_viewport_height === 0) {
-
+            const cursor = this.GetCursor();
+            if (cursor) {
+                cursor.Render(window_painter);
+            }
         } else {
             // 获取刷新视口
             const refresh_viewport_x = this.m_refresh_viewport_x;
@@ -173,6 +179,10 @@ class IWindow {
         event.SetMouseDownXY(this.m_mouse_down_x, this.m_mouse_down_y);
         event.SetButton(this.m_mouse_button);
         event.SetMouseDownTimeStamp(this.m_mouse_down_timestamp);
+        if (event.IsLeftButton()) this.m_mouse_left_button_pressed = true;
+        if (event.IsRightButton()) this.m_mouse_right_button_pressed = true;
+        event.SetLeftButtonPressed(this.m_mouse_left_button_pressed);
+        event.SetRightButtonPressed(this.m_mouse_right_button_pressed);
         const element = this.GetElementByXY(x, y, event);
         event.SetTargetElement(element);
         this.OnCaptureBubbleEvent("OnMouseDown", event)
@@ -200,6 +210,8 @@ class IWindow {
         event.SetMouseDownXY(this.m_mouse_down_x, this.m_mouse_down_y);
         event.SetButton(this.m_mouse_button);
         event.SetMouseDownTimeStamp(this.m_mouse_down_timestamp);
+        event.SetLeftButtonPressed(this.m_mouse_left_button_pressed);
+        event.SetRightButtonPressed(this.m_mouse_right_button_pressed);
         const element = this.GetElementByXY(x, y, event);
         event.SetTargetElement(element);
         this.OnCaptureBubbleEvent("OnMouseMove", event);
@@ -237,6 +249,10 @@ class IWindow {
         event.SetMouseDownXY(this.m_mouse_down_x, this.m_mouse_down_y);
         event.SetButton(this.m_mouse_button);
         event.SetMouseDownTimeStamp(this.m_mouse_down_timestamp);
+        if (event.IsLeftButton()) this.m_mouse_left_button_pressed = false;
+        if (event.IsRightButton()) this.m_mouse_right_button_pressed = false;
+        event.SetLeftButtonPressed(this.m_mouse_left_button_pressed);
+        event.SetRightButtonPressed(this.m_mouse_right_button_pressed);
         const element = this.GetElementByXY(x, y, event);
         event.SetTargetElement(element);
         this.OnCaptureBubbleEvent("OnMouseUp", event);
@@ -278,19 +294,34 @@ class IWindow {
 
     OnKeyDown(key) {
         // key: e.g., 'a', 'Enter', 'ArrowUp', etc.
-        console.log("OnKeyDown", key);
+        // console.log("OnKeyDown", key);
+        const event = new IEventKeyDown(key);
         const focus_element = this.GetFocusElement();
+
+        if (event.IsCtrl()) this.m_ctrl_pressed = true;
+        if (event.IsShift()) this.m_shift_pressed = true;
+        if (event.IsAlt()) this.m_alt_pressed = true;
+        event.SetCtrlPressed(this.m_ctrl_pressed);
+        event.SetShiftPressed(this.m_shift_pressed);
+        event.SetAltPressed(this.m_alt_pressed);
         if (focus_element && focus_element.OnKeyDown) {
-            focus_element.OnKeyDown(key);
+            focus_element.OnKeyDown(event);
         }
     }
 
     OnKeyUp(key) {
         // key: e.g., 'a', 'Enter', 'ArrowUp', etc.
-        console.log("OnKeyUp", key);
+        // console.log("OnKeyUp", key);
+        const event = new IEventKeyUp(key);
         const focus_element = this.GetFocusElement();
+        if (event.IsCtrl()) this.m_ctrl_pressed = false;
+        if (event.IsShift()) this.m_shift_pressed = false;
+        if (event.IsAlt()) this.m_alt_pressed = false;
+        event.SetCtrlPressed(this.m_ctrl_pressed);
+        event.SetShiftPressed(this.m_shift_pressed);
+        event.SetAltPressed(this.m_alt_pressed);
         if (focus_element && focus_element.OnKeyUp) {
-            focus_element.OnKeyUp(key);
+            focus_element.OnKeyUp(event);
         }
     }
 
@@ -304,9 +335,16 @@ class IWindow {
 
     GetElementByXY(x, y, e) {
         const root = this.GetRoot();
+        const mouse_capture_element = this.GetMouseCaptureElement();
+        if (mouse_capture_element) {
+            return mouse_capture_element;
+        }
         const element = root.GetElementByXY(x, y, e);
         return element || root;
     }
+
+    SetClipboardText(text) { }
+    GetClipboardText() { return ""; }
 
     // 加载字体
     async LoadFont(font_name, font_url) {
@@ -369,7 +407,6 @@ class CanvasWindow extends IWindow {
         });
         // input 按键
         input.addEventListener('keydown', (e) => {
-            console.log("input keydown", e)
             this.OnKeyDown(GetKeyCode(e.keyCode));
         });
         input.addEventListener('keyup', (e) => {
@@ -398,7 +435,7 @@ class CanvasWindow extends IWindow {
         });
 
         input.addEventListener('blur', (e) => {
-            console.log('input blur', this.m_inputing);
+            // console.log('input blur', this.m_inputing);
             if (this.m_inputing) {
                 input.focus();
             } else {
@@ -407,7 +444,7 @@ class CanvasWindow extends IWindow {
         });
 
         input.addEventListener('focus', (e) => {
-            console.log('input focus', this.m_inputing);
+            // console.log('input focus', this.m_inputing);
             if (this.m_inputing) {
                 input.value = "";
             } else {
@@ -444,6 +481,30 @@ class CanvasWindow extends IWindow {
         this.m_inputing = false;
         this.m_canvas.style.top = '0px';
         this.m_input.blur();
+    }
+
+    async SetClipboardText(text) {
+        try {
+            console.log('SetClipboardText', text);
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+        catch (e) {
+            console.log(e);
+            return false;
+        }
+    }
+
+    async GetClipboardText() {
+        try {
+            const text = await navigator.clipboard.readText();
+            console.log('GetClipboardText', text);
+            return text;
+        }
+        catch (e) {
+            console.log(e);
+            return "";
+        }
     }
 
     ConvertButton(button) {

@@ -303,23 +303,26 @@ export class IEventKey extends IEvent {
     constructor() {
         super();
         this.m_keycode = 0;
-        this.m_ctrl_keydown = false;
-        this.m_alt_keydown = false;
-        this.m_shift_keydown = false;
+        this.m_ctrl_pressed = false;
+        this.m_shift_pressed = false;
+        this.m_alt_pressed = false;
     }
     SetKeyCode(keycode) { this.m_keycode = keycode; }
     GetKeyCode() { return this.m_keycode; }
-    SetCtrlKeyDown(keydown) { this.m_ctrl_keydown = keydown; }
-    IsCtrlKeyDown() { return this.m_ctrl_keydown; }
-    SetShiftKeyDown(keydown) { this.m_shift_keydown = keydown; }
-    IsShiftKeyDown() { return this.m_shift_keydown; }
-    SetAltKeyDown(keydown) { this.m_alt_keydown = keydown; }
-    IsAltKeyDown() { return this.m_alt_keydown; }
+    SetCtrlPressed(pressed) { this.m_ctrl_pressed = pressed; }
+    IsCtrlPressed() { return this.m_ctrl_pressed; }
+    SetShiftPressed(pressed) { this.m_shift_pressed = pressed; }
+    IsShiftPressed() { return this.m_shift_pressed; }
+    SetAltPressed(pressed) { this.m_alt_pressed = pressed; }
+    IsAltPressed() { return this.m_alt_pressed; }
 
     IsEnter() { return this.m_keycode == KEYCODE_RETURN || this.m_keycode == KEYCODE_NUMPAD_ENTER; }
     IsDelete() { return this.m_keycode == KEYCODE_DELETE; }
     IsBackSpace() { return this.m_keycode == KEYCODE_BACKSPACE; }
     IsTab() { return this.m_keycode == KEYCODE_TAB; }
+    IsCtrl() { return this.m_keycode == KEYCODE_LCONTROL || this.m_keycode == KEYCODE_RCONTROL; }
+    IsShift() { return this.m_keycode == KEYCODE_LSHIFT || this.m_keycode == KEYCODE_RSHIFT; }
+    IsAlt() { return this.m_keycode == KEYCODE_LALT || this.m_keycode == KEYCODE_RALT; }
     IsLeft() { return this.m_keycode == KEYCODE_LEFT; }
     IsRight() { return this.m_keycode == KEYCODE_RIGHT; }
     IsUp() { return this.m_keycode == KEYCODE_UP; }
@@ -330,34 +333,37 @@ export class IEventKey extends IEvent {
     IsPageDown() { return this.m_keycode == KEYCODE_PAGEDOWN; }
 
     // ctrl + c, v, x, z, y, a
-    IsCtrlC() { return this.m_ctrl_keydown && this.m_keycode == KEYCODE_C; }
-    IsCtrlV() { return this.m_ctrl_keydown && this.m_keycode == KEYCODE_V; }
-    IsCtrlX() { return this.m_ctrl_keydown && this.m_keycode == KEYCODE_X; }
-    IsCtrlZ() { return this.m_ctrl_keydown && this.m_keycode == KEYCODE_Z; }
-    IsCtrlY() { return this.m_ctrl_keydown && this.m_keycode == KEYCODE_Y; }
-    IsCtrlA() { return this.m_ctrl_keydown && this.m_keycode == KEYCODE_A; }
+    IsCtrlC() { return this.m_ctrl_pressed && this.m_keycode == KEYCODE_C; }
+    IsCtrlV() { return this.m_ctrl_pressed && this.m_keycode == KEYCODE_V; }
+    IsCtrlX() { return this.m_ctrl_pressed && this.m_keycode == KEYCODE_X; }
+    IsCtrlZ() { return this.m_ctrl_pressed && this.m_keycode == KEYCODE_Z; }
+    IsCtrlY() { return this.m_ctrl_pressed && this.m_keycode == KEYCODE_Y; }
+    IsCtrlA() { return this.m_ctrl_pressed && this.m_keycode == KEYCODE_A; }
+    IsCtrlS() { return this.m_ctrl_pressed && this.m_keycode == KEYCODE_S; }
 
     // shift + left, right, up, down, home, end, pageup, pagedown
-    IsShiftLeft() { return this.m_shift_keydown && this.m_keycode == KEYCODE_LEFT; }
-    IsShiftRight() { return this.m_shift_keydown && this.m_keycode == KEYCODE_RIGHT; }
-    IsShiftUp() { return this.m_shift_keydown && this.m_keycode == KEYCODE_UP; }
-    IsShiftDown() { return this.m_shift_keydown && this.m_keycode == KEYCODE_DOWN; }
-    IsShiftHome() { return this.m_shift_keydown && this.m_keycode == KEYCODE_HOME; }
-    IsShiftEnd() { return this.m_shift_keydown && this.m_keycode == KEYCODE_END; }
-    IsShiftPageUp() { return this.m_shift_keydown && this.m_keycode == KEYCODE_PAGEUP; }
-    IsShiftPageDown() { return this.m_shift_keydown && this.m_keycode == KEYCODE_PAGEDOWN; }
+    IsShiftLeft() { return this.m_shift_pressed && this.m_keycode == KEYCODE_LEFT; }
+    IsShiftRight() { return this.m_shift_pressed && this.m_keycode == KEYCODE_RIGHT; }
+    IsShiftUp() { return this.m_shift_pressed && this.m_keycode == KEYCODE_UP; }
+    IsShiftDown() { return this.m_shift_pressed && this.m_keycode == KEYCODE_DOWN; }
+    IsShiftHome() { return this.m_shift_pressed && this.m_keycode == KEYCODE_HOME; }
+    IsShiftEnd() { return this.m_shift_pressed && this.m_keycode == KEYCODE_END; }
+    IsShiftPageUp() { return this.m_shift_pressed && this.m_keycode == KEYCODE_PAGEUP; }
+    IsShiftPageDown() { return this.m_shift_pressed && this.m_keycode == KEYCODE_PAGEDOWN; }
 }
 
 export class IEventKeyDown extends IEventKey {
-    constructor() {
+    constructor(keycode) {
         super();
+        this.SetKeyCode(keycode);
         this.SetType(IEventTypeKeyDown);
     }
 }
 
 export class IEventKeyUp extends IEventKey {
-    constructor() {
+    constructor(keycode) {
         super();
+        this.SetKeyCode(keycode);
         this.SetType(IEventTypeKeyUp);
     }
 }

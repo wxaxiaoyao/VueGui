@@ -74,6 +74,16 @@ export class IElementEvent extends IElementView {
         return this;
     }
 
+    CaptureMouse() {
+        this.GetWindow().SetMouseCaptureElement(this);
+    }
+
+    ReleaseMouse() {
+        if (this.GetWindow().GetMouseCaptureElement() === this) {
+            this.GetWindow().SetMouseCaptureElement(null);
+        }
+    }
+
     OnMouseDown(e) { }
     OnMouseMove(e) { }
     OnMouseUp(e) { }
