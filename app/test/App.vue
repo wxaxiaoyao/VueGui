@@ -1,5 +1,22 @@
-
 <template>
-    <textarea placeholder="多行文本输入" style="width: 400px; font-size:30px" rows="4"></textarea>
+    <radio-group v-model="option" style="width: 300px; background-color: aqua;">
+        <radio label="男" value="man" style="font-size: 40px;"></radio>
+        <radio label="女" value="woman" style="font-size: 40px;"></radio>
+    </radio-group>
 </template>
 
+<script>
+export default {
+    data() {
+        return {
+            option: "man"
+        }
+    },
+
+    watch: {
+        options: function (new_value, old_value) {
+            console.log("v-model=options", new_value);
+        }
+    }
+}
+</script>

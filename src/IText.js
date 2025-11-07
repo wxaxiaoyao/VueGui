@@ -46,35 +46,35 @@ export class ITextCharacter extends ICharacter {
 
     OnMouseDown(event) {
         const parent = this.GetParent();
-        if (parent) {
+        if (parent && parent.OnMouseDown) {
             parent.OnMouseDown(event);
         }
     }
 
     OnMouseMove(event) {
         const parent = this.GetParent();
-        if (parent) {
+        if (parent && parent.OnMouseMove) {
             parent.OnMouseMove(event);
         }
     }
 
     OnMouseUp(event) {
         const parent = this.GetParent();
-        if (parent) {
+        if (parent && parent.OnMouseUp) {
             parent.OnMouseUp(event);
         }
     }
 
     OnClick(event) {
         const parent = this.GetParent();
-        if (parent) {
+        if (parent && parent.OnClick) {
             parent.OnClick(event);
         }
     }
 
     OnContextMenu(event) {
         const parent = this.GetParent();
-        if (parent) {
+        if (parent && parent.OnContextMenu) {
             parent.OnContextMenu(event);
         }
     }

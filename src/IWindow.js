@@ -326,7 +326,7 @@ class IWindow {
     }
 
     OnTextInput(text) {
-        console.log("OnTextInput", text);
+        // console.log("OnTextInput", text);
         const focus_element = this.GetFocusElement();
         if (focus_element && focus_element.OnTextInput) {
             focus_element.OnTextInput(text);
@@ -462,7 +462,7 @@ class CanvasWindow extends IWindow {
     }
 
     StartTextInput(view_bottom) {
-        console.log("StartTextInput", this.m_inputing);
+        // console.log("StartTextInput", this.m_inputing);
         if (this.m_inputing) return;
         this.m_inputing = true;
         this.m_input_width = this.m_canvas.width;
@@ -476,7 +476,7 @@ class CanvasWindow extends IWindow {
     }
 
     StopTextInput() {
-        console.log("StopTextInput", this.m_inputing);
+        // console.log("StopTextInput", this.m_inputing);
         if (!this.m_inputing) return;
         this.m_inputing = false;
         this.m_canvas.style.top = '0px';

@@ -106,7 +106,7 @@ class VueGuiWindow extends CanvasWindow {
                 el.SetRoot(root);
                 el.addEventListener = () => {};
                 el.removeEventListener = () => {};
-                console.log(tag, props);
+                // console.log(tag, props);
                 return el;
             },
 

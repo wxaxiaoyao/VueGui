@@ -37,13 +37,14 @@ export class ICheckBox extends IText {
         this.m_icon = new ICheckBoxIcon();
         this.m_value = "";
 
-        this.SetAttributeSetterGetter("checked", (value) => { this.m_icon.SetChecked(value); });
+        this.SetAttributeSetterGetter("checked", (value) => { this.SetChecked(value); });
         this.SetAttributeSetterGetter("label", (value) => { this.SetText(value); })
-        this.SetAttributeSetterGetter("value", (value) => { this.m_value = value; });
+        this.SetAttributeSetterGetter("value", (value) => { this.SetValue(value); });
     }
 
     SetChecked(checked) { this.m_icon.SetChecked(checked); }
     IsChecked() { return this.m_icon.IsChecked(); }
+    SetValue(value) { this.m_value = value; }
     GetValue() { return this.m_value; }
 
     SetText(text) {

@@ -132,42 +132,6 @@ class ICharacter extends IElement {
         const y = this.GetContentY() + (this.GetMaxContentHeight() - this.m_character_height) / 2;
         painter.FillText(character, x, y, this.GetFont(), this.GetFontColor());
     }
-
-    SetOnMouseDownCallBack(onmousedown_callback) { this.m_onmousedown_callback = onmousedown_callback; }
-    SetOnMouseMoveCallBack(onmousemove_callback) { this.m_onmousemove_callback = onmousemove_callback; }
-    SetOnMouseUpCallBack(onmouseup_callback) { this.m_onmouseup_callback = onmouseup_callback; }
-    SetOnClickCallBack(onclick_callback) { this.m_onclick_callback = onclick_callback; }
-    SetOnContextMenuCallBack(oncontextmenu_callback) { this.m_oncontextmenu_callback = oncontextmenu_callback; }
-
-    OnMouseDown(event) {
-        if (this.m_onmousedown_callback) {
-            this.m_onmousedown_callback(event);
-        }
-    }
-
-    OnMouseMove(event) {
-        if (this.m_onmousemove_callback) {
-            this.m_onmousemove_callback(event);
-        }
-    }
-
-    OnMouseUp(event) {
-        if (this.m_onmouseup_callback) {
-            this.m_onmouseup_callback(event);
-        }
-    }
-
-    OnClick(event) {
-        if (this.m_onclick_callback) {
-            this.m_onclick_callback(event);
-        }
-    }
-
-    OnContextMenu(event) {
-        if (this.m_oncontextmenu_callback) {
-            this.m_oncontextmenu_callback(event);
-        }
-    }
 }
 
 export function GetIconCharacterByIconName(icon_name) {

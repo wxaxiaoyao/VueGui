@@ -3,6 +3,7 @@ import { Character, Icon } from "./ICharacter.js";
 import { Text } from "./IText.js";
 import { Button } from "./IButton.js";
 import { CheckBox, CheckBoxGroup } from "./ICheckBox.js";
+import { Radio, RadioGroup } from "./IRadio.js";
 import { Input, TextArea } from "./IInput.js";
 const custom_element_constructors = {};
 
@@ -28,5 +29,7 @@ RegisterCustomElement("text", () => new Text());
 RegisterCustomElement("button", () => new Button());
 RegisterCustomElement("checkbox", () => new CheckBox());
 RegisterCustomElement("checkbox-group", () => new CheckBoxGroup());
+RegisterCustomElement("radio", () => new Radio());
+RegisterCustomElement("radio-group", () => new RadioGroup());
 RegisterCustomElement("input", () => new Input());
 RegisterCustomElement("textarea", () => new TextArea());
