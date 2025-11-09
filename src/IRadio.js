@@ -37,7 +37,7 @@ export class IRadio extends IText {
         this.m_icon = new IRadioIcon();
         this.m_value = "";
 
-        this.SetAttributeSetterGetter("checked", (value) => { this.SetSelected(value); });
+        this.SetAttributeSetterGetter("selected", (value) => { this.SetSelected(value); });
         this.SetAttributeSetterGetter("label", (value) => { this.SetText(value); })
         this.SetAttributeSetterGetter("value", (value) => { this.SetValue(value); });
     }
@@ -94,9 +94,7 @@ export class IRadioGroup extends IFlexLayoutElement {
         for (let i = 0; i < childrens.length; i++) {
             const children = childrens[i];
             if (children instanceof IRadio) {
-                if (children !== radio) {
-                    children.SetSelected(false);
-                }
+                children.SetSelected(children === radio);
             }
         }
 

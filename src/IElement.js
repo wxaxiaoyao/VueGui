@@ -461,7 +461,25 @@ export class IElement extends IElementEvent {
         this.SetLocalContentHeight(0);
 
         if (this.IsFixedPosition()) {
-            this.UpdateFixedLayout();
+            let position_ancestor = this.GetPositionAncestor();
+            position_ancestor = position_ancestor == null ? this.GetParent() : position_ancestor;
+            position_ancestor = position_ancestor == null ? this.GetRoot() : position_ancestor;
+            const position_width = position_ancestor.GetLocalMaxContentWidth();
+            const position_height = position_ancestor.GetLocalMaxContentHeight();
+            if (this.GetLocalWidth() < 0) {
+                const left = this.GetLeft();
+                const right = this.GetRight();
+                if ((left instanceof Number || typeof left === "number") && (right instanceof Number || typeof right === "number")) {
+                    this.SetLocalWidth(position_width - left - right);
+                }
+            }
+            if (this.GetLocalHeight() < 0) {
+                const top = this.GetTop();
+                const bottom = this.GetBottom();
+                if ((top instanceof Number || typeof top === "number") && (bottom instanceof Number || typeof bottom === "number")) {
+                    this.SetLocalHeight(position_height - top - bottom);
+                }
+            }
         }
         if (this.IsVisible()) {
             if (this.IsFlexDisplay()) {
@@ -474,13 +492,19 @@ export class IElement extends IElementEvent {
             this.SetLocalWidth(0);
             this.SetLocalHeight(0);
         }
-        const parent = this.GetParent();
-        if (this.GetLocalX() < 0) {
-            this.SetLocalX(parent.GetPaddingLeft() + parent.GetBorderLeftWidth() + this.GetMarginLeft());
+
+        if (this.IsFixedPosition()) {
+            this.UpdateFixedLayout();
+        } else {
+            const parent = this.GetParent();
+            if (this.GetLocalX() < 0) {
+                this.SetLocalX(parent.GetPaddingLeft() + parent.GetBorderLeftWidth() + this.GetMarginLeft());
+            }
+            if (this.GetLocalY() < 0) {
+                this.SetLocalY(parent.GetPaddingTop() + parent.GetBorderTopWidth() + this.GetMarginTop());
+            }
         }
-        if (this.GetLocalY() < 0) {
-            this.SetLocalY(parent.GetPaddingTop() + parent.GetBorderTopWidth() + this.GetMarginTop());
-        }
+
         this.SetWidth(this.GetLocalWidth());
         this.SetHeight(this.GetLocalHeight());
     }
@@ -835,6 +859,7 @@ export class IBoxLayoutElement extends IElement {
         super();
         this.SetTagName("IBoxLayoutElement");
     }
+
     UpdateLayout() {
         // 强制使用盒子布局
         if (this.IsFlexDisplay()) {

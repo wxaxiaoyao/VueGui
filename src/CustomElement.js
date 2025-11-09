@@ -5,6 +5,7 @@ import { Button } from "./IButton.js";
 import { CheckBox, CheckBoxGroup } from "./ICheckBox.js";
 import { Radio, RadioGroup } from "./IRadio.js";
 import { Input, TextArea } from "./IInput.js";
+import { Select, SelectOption } from "./ISelect.js";
 const custom_element_constructors = {};
 
 export function CreateCustomElement(tag) {
@@ -33,3 +34,5 @@ RegisterCustomElement("radio", () => new Radio());
 RegisterCustomElement("radio-group", () => new RadioGroup());
 RegisterCustomElement("input", () => new Input());
 RegisterCustomElement("textarea", () => new TextArea());
+RegisterCustomElement("select", () => new Select());
+RegisterCustomElement("option", () => new SelectOption());

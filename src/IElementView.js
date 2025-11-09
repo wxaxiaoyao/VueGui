@@ -210,7 +210,7 @@ export class IElementView extends IElementTheme {
         this.m_border_bottom_style = style;
         this.m_border_left_style = style;
     }
-    
+
     // 填充 top_right_bottom_left  top_bottom_left_right  top_right_bottom_left_right
     SetPadding(padding_top, padding_right, padding_bottom, padding_left) {
         padding_right = padding_right || padding_top;
@@ -313,7 +313,13 @@ export class IElementView extends IElementTheme {
         return true;
     }
 
-    OnAttached() { 
+    // 删除所有子元素
+    ClearChildren() {
+        this.m_childrens = [];
+        this.SetChildrenChanged(true);
+    }
+
+    OnAttached() {
         const parent = this.GetParent();
         this.SetAttached(true);
         this.SetRoot(parent.GetRoot() || parent.GetRoot());
@@ -434,6 +440,7 @@ export class IElementView extends IElementTheme {
         this.OnRenderContent(painter);
         this.OnRenderChildren(painter);
         painter.Restore();
+        this.OnRenderDescendants(painter);
     }
 
     // 渲染背景
@@ -470,7 +477,16 @@ export class IElementView extends IElementTheme {
     // 渲染子元素
     OnRenderChildren(painter) {
         for (const children of this.m_childrens) {
+            if (!children.IsVisible() || children.IsDragging() || children.GetPositionAncestor()) continue;
             children.Render(painter);
+        }
+    }
+
+    OnRenderDescendants(painter) {
+        const descendants = this.m_position_descendants;
+        for (const descendant of descendants) {
+            if (!descendant.IsVisible() || descendant.IsDragging()) continue;
+            descendant.Render(painter);
         }
     }
 }

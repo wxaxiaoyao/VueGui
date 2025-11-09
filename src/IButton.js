@@ -25,8 +25,8 @@ export class IButton extends IText {
 
         this.SetHoverFontColor(this.GetThemePrimaryTextColor());
         this.SetHoverBackgroundColor(this.GetThemeHoverBackgroundColor());
-        this.SetLastFontColor(0);
-        this.SetLastBackgroundColor(0);
+        this.SetLastFontColor(this.GetFontColor());
+        this.SetLastBackgroundColor(this.GetBackgroundColor());
         this.SetStyleDisplay("inline-flex");
 
         this.m_type = "default";

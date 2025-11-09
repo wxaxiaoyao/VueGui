@@ -22,7 +22,8 @@ export class ITextCharacter extends ICharacter {
         const parent = this.GetParent();
         if (parent) {
             this.SetFontColor(parent.GetFontColor());
-            this.SetBackgroundColor(parent.GetBackgroundColor());
+            this.SetBackgroundColor(undefined); // 文本字符不支持背景 背景由文本自身绘制
+            // this.SetBackgroundColor(parent.GetBackgroundColor());
 
             const parent_font_size = parent.GetFontSize();
             const parent_font_family = parent.GetFontFamily();
@@ -91,6 +92,12 @@ export class IText extends IFlexLayoutElement {
         this.SetLineHeight(this.GetThemeLineHeight());
         this.SetFontFamily(this.GetThemeFontFamily());
         this.SetFontColor(this.GetThemeFontColor());
+        // hover style
+        this.SetSupportHover(false);
+        this.SetHoverFontColor(this.GetThemePrimaryTextColor());
+        this.SetHoverBackgroundColor(this.GetThemeHoverBackgroundColor());
+        this.SetLastFontColor(this.GetFontColor());
+        this.SetLastBackgroundColor(this.GetBackgroundColor());
 
         this.SetAttributeSetterGetter("value", (value) => { this.SetText(value); });
         this.SetAttributeSetterGetter("align", (value) => { this.SetStyleJustifyContent(value); })
@@ -131,6 +138,18 @@ export class IText extends IFlexLayoutElement {
             }
         });
     }
+
+    GetText() { return this.m_text; }
+    SetSupportHover(support_hover) { this.m_support_hover = support_hover; }
+    IsSupportHover() { return this.m_support_hover; }
+    SetHoverFontColor(hover_font_color) { this.m_hover_font_color = hover_font_color; }
+    GetHoverFontColor() { return this.m_hover_font_color; }
+    SetHoverBackgroundColor(hover_background_color) { this.m_hover_background_color = hover_background_color; }
+    GetHoverBackgroundColor() { return this.m_hover_background_color; }
+    SetLastFontColor(last_font_color) { this.m_last_font_color = last_font_color; }
+    GetLastFontColor() { return this.m_last_font_color; }
+    SetLastBackgroundColor(last_background_color) { this.m_last_background_color = last_background_color; }
+    GetLastBackgroundColor() { return this.m_last_background_color; }
 
     SetFontSize(font_size) {
         if (this.m_font_size === font_size) {
@@ -180,15 +199,30 @@ export class IText extends IFlexLayoutElement {
         this.Refresh();
     }
 
-    OnMouseDown(event) { }
+    OnMouseEnter() {
+        if (!this.IsSupportHover()) return;
+        super.OnMouseEnter();
 
-    OnMouseMove(event) { }
+        // 备份旧样式
+        this.SetLastFontColor(this.GetFontColor());
+        this.SetLastBackgroundColor(this.GetBackgroundColor());
+        // 设置悬浮样式
+        this.SetFontColor(this.GetHoverFontColor());
+        this.SetBackgroundColor(this.GetHoverBackgroundColor());
+        // 刷新元素
+        this.Refresh();
+    }
 
-    OnMouseUp(event) { }
+    OnMouseLeave() {
+        if (!this.IsSupportHover()) return;
+        super.OnMouseLeave();
 
-    OnClick(event) { }
-
-    OnContextMenu(event) { }
+        // 恢复旧样式
+        this.SetFontColor(this.GetLastFontColor());
+        this.SetBackgroundColor(this.GetLastBackgroundColor());
+        // 刷新元素
+        this.Refresh();
+    }
 }
 
 export class Text extends IText {

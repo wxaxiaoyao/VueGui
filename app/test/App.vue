@@ -1,8 +1,8 @@
 <template>
-    <radio-group v-model="option" style="width: 300px; background-color: aqua;">
-        <radio label="男" value="man" style="font-size: 40px;"></radio>
-        <radio label="女" value="woman" style="font-size: 40px;"></radio>
-    </radio-group>
+    <select v-model="option" style="margin: 10px;">
+        <option value="man">男</option>
+        <option value="woman">女</option>
+    </select>
 </template>
 
 <script>
@@ -14,8 +14,8 @@ export default {
     },
 
     watch: {
-        options: function (new_value, old_value) {
-            console.log("v-model=options", new_value);
+        option: function (new_value, old_value) {
+            console.log("v-model=option", new_value);
         }
     }
 }

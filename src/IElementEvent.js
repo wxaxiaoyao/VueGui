@@ -4,9 +4,13 @@ import { IElementView } from "./IElementView";
 export class IElementEvent extends IElementView {
     constructor() {
         super();
-        this.m_event_listeners = {};
+        this.m_modal = false; // 模态元素
+        this.m_event_listeners = {}; // 事件集 { event_name: [event_listener, ...], ... }
     }
 
+    SetModal(modal) { this.m_modal = modal; }
+    IsModal() { return this.m_modal; }
+    
     AddEventListener(event_name, event_listener, capture) {
         event_name = event_name + (capture ? "_capture" : "_bubble");
         this.m_event_listeners[event_name] = this.m_event_listeners[event_name] || [];
@@ -58,14 +62,21 @@ export class IElementEvent extends IElementView {
             }
         }
 
-        if (x < viewport_x || x >= (viewport_x + viewport_width) || y < viewport_y || y >= (viewport_y + viewport_height)) return;
+        if (x < viewport_x || x >= (viewport_x + viewport_width) || y < viewport_y || y >= (viewport_y + viewport_height)) {
+            if (this.IsModal()) {
+                e.PushEventElement(this);
+                return this;
+            } else {
+                return null;
+            }
+        }
 
         e.PushEventElement(this);
         // 事件顺序应与渲染顺序相反，后渲染的元素优先响应事件
         const childrens = this.GetChildrens();
         for (let i = childrens.length - 1; i >= 0; i--) {
             const children = childrens[i];
-            if (!children.IsVisible() || children.IsDragging() || children.IsFixedPosition()) {
+            if (!children.IsVisible() || children.IsDragging() || children.GetPositionAncestor()) {
                 continue;
             }
             const element = children.GetElementByXY(x, y, e);
