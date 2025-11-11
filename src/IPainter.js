@@ -204,6 +204,12 @@ class IPainter {
         // ctx.fillText(text, x, y + measure.actualBoundingBoxAscent);
     }
 
+    // 填充图片
+    FillImage(img, x, y, width, height) {
+        const ctx = this.GetRenderingContext2D();
+        ctx.drawImage(img, x, y, width, height);
+    }
+
     // 测量文本宽度
     MeasureText(text, font) {
         const ctx = this.GetRenderingContext2D();

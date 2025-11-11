@@ -845,7 +845,7 @@ export class IInput extends IElement {
         if (this.m_is_undo_action) return;
 
         this.m_undo.push(action);
-        this.m_redo = [];
+        if (!this.m_is_redo_action) this.m_redo = [];
 
         if (this.m_undo.length > MAX_UNDO_REDO_ACTION_SIZE * 2) {
             this.m_undo = this.m_undo.slice(this.m_undo.length - MAX_UNDO_REDO_ACTION_SIZE);
@@ -876,6 +876,7 @@ export class IInput extends IElement {
 
     PopRedoAction() {
         if (this.m_redo.length == 0) return;
+        this.m_is_redo_action = true;
         const action = this.m_redo[this.m_redo.length - 1];
         if (action.m_action == ACTION_INSERT) {
             this.m_cursor_index = action.m_start_index;
@@ -887,6 +888,7 @@ export class IInput extends IElement {
             this.DeleteSelected();
         }
         this.m_redo.pop();
+        this.m_is_redo_action = false;
     }
 }
 

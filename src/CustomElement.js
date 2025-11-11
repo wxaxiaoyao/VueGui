@@ -6,6 +6,8 @@ import { CheckBox, CheckBoxGroup } from "./ICheckBox.js";
 import { Radio, RadioGroup } from "./IRadio.js";
 import { Input, TextArea } from "./IInput.js";
 import { Select, SelectOption } from "./ISelect.js";
+import { IImage } from "./IImage.js"
+
 const custom_element_constructors = {};
 
 export function CreateCustomElement(tag) {
@@ -36,3 +38,4 @@ RegisterCustomElement("input", () => new Input());
 RegisterCustomElement("textarea", () => new TextArea());
 RegisterCustomElement("select", () => new Select());
 RegisterCustomElement("option", () => new SelectOption());
+RegisterCustomElement("image", () => new IImage());

@@ -1,5 +1,6 @@
 import { IBoxLayoutElement } from "./IElement.js";
 import { IText, ITextCharacter } from "./IText.js";
+import { IEventChange } from "./IEvent.js";
 
 export class ISelectOption extends IText {
     constructor() {
@@ -149,7 +150,7 @@ export class ISelect extends IText {
     SetSelectedOption(option) {
         this.m_value = option.GetValue();
         this.SetText(option.GetText());
-        this.CloseOptions();
+        this.OnChange();
     }
 
     UpdateChildren() {
